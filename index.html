@@ -97,14 +97,14 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
   <h2>פרטים</h2>
   <div class="seg" id="cSeg" aria-label="סוג לקוח"><button type="button" data-c="private">לקוח פרטי</button><button type="button" data-c="business">עסק</button><button type="button" data-c="agency">משרד פרסום</button></div>
   <div class="grid" style="margin-top:12px">
+   <label class="f" style="grid-column:1/-1">אורך הסרטון<div class="stp"><button type="button" data-sec="-1" aria-label="קצר יותר">−</button><select id="seconds" style="text-align:center"></select><button type="button" data-sec="1" aria-label="ארוך יותר">+</button></div></label>
+   <label class="f" style="grid-column:1/-1">שוטים (מתעדכן לפי האורך)<div class="stp"><button type="button" data-st="shots" data-d="-1" aria-label="פחות">−</button><input type="number" id="shots" min="1" step="1" inputmode="numeric"><button type="button" data-st="shots" data-d="1" aria-label="יותר">+</button></div></label>
    <label class="f">כמה סרטונים<div class="stp"><button type="button" data-st="videos" data-d="-1" aria-label="פחות">−</button><input type="number" id="videos" min="1" step="1" inputmode="numeric"><button type="button" data-st="videos" data-d="1" aria-label="יותר">+</button></div></label>
    <label class="f">קול<select id="voice"><option value="none">בלי קול</option><option value="ai">קריינות AI (ElevenLabs)</option><option value="clone">שיבוט קול הלקוח</option><option value="record">הקלטה אמיתית</option></select></label>
   </div>
   <label class="tog" id="sharedRow"><input type="checkbox" id="shared">אותן דמויות ולוקיישנים בכל הסרטונים</label>
   <details style="margin-top:4px"><summary>מתקדם (אחרי שיחה עם הלקוח)</summary>
    <div class="grid">
-    <label class="f">אורך סרטון (שניות)<input type="number" id="seconds" min="1" step="5" inputmode="numeric"></label>
-    <label class="f">שוטים בסרטון<div class="stp"><button type="button" data-st="shots" data-d="-1" aria-label="פחות">−</button><input type="number" id="shots" min="1" step="1" inputmode="numeric"><button type="button" data-st="shots" data-d="1" aria-label="יותר">+</button></div></label>
     <label class="f">מורכבות (1 = רגיל)<input type="number" id="complexity" min="0.1" step="0.1" inputmode="decimal"></label>
     <label class="f">חלק הקול בסרטון (%)<input type="number" id="voiceShare" min="0" max="100" step="10" inputmode="numeric"></label>
     <label class="f">סבבי תיקונים לסרטון<input type="number" id="revRounds" min="0" step="1" inputmode="numeric"></label>
@@ -186,7 +186,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
 
 <script>
 /*CALC*/
-const VERSION='5.2.0',SCHEMA=9;
+const VERSION='5.3.0',SCHEMA=9;
 const ok=v=>typeof v==='number'&&isFinite(v);
 const z=v=>ok(v)?v:0;
 // Reference projects (sheet "Project hours, credits and models", Nov 5 - Dec 5 2026; shots from Elior)
@@ -206,12 +206,17 @@ const TPLS=()=>[
  {id:'event',name:'סרטון אירוע (חתונה, בר מצווה)',desc:'כ־6 שוטים, 45 שניות, בקול של בני הזוג.',seconds:45,shots:6,complexity:1,voice:'clone',clientType:'private'}];
 const DEFAULTS=()=>({schema:SCHEMA,rates:{private:100,business:null,agency:null},buffer:20,risk:0,vatMode:'off',vatRate:18,hpm:160,
  planYear:2700,planMonth:3000,topup:null,el:{plan:20,chars:40000,cpm:1000,takes:1},voiceH:{align:null,clone:null},rec:{talent:null,studio:null,studioH:null,fixed:null},
- cal:{setup:1.65,perShot:1.11,cred:68.5,rmse:1.22,n:3},tpls:TPLS(),tpl:'ad',
+ cal:{setup:1.65,perShot:1.11,cred:68.5,credSec:19.6,rmse:1.22,n:3},tpls:TPLS(),tpl:'ad',
  job:{clientType:'business',videos:1,shared:false,voice:'none',voiceShare:50,seconds:15,shots:6,complexity:1,revRounds:0,revHours:0},
  projects:[],active:null,myEmail:''});
 // least squares: hours = setup + perShot * shots, over reference projects with known shots + finished tracked ones
 function fitPoints(S){return REF.filter(r=>r.status==='done'&&ok(r.shots)).map(r=>({name:r.name,shots:r.shots,h:r.hours,c:r.credits}))
  .concat(S.projects.filter(p=>p.status==='done'&&p.final&&ok(p.final.shots)&&p.final.shots>0&&projMs(p)>=18e5).map(p=>({name:p.name,shots:p.final.shots,h:projMs(p)/3.6e6,c:ok(p.final.credits)?p.final.credits:null})))}
+// credits per finished second, over every delivered project with length + credits (incl. ones without a shot count)
+function credSecFit(S){const pts=REF.filter(r=>r.status==='done'&&ok(r.seconds)&&ok(r.credits)).map(r=>[r.seconds,r.credits])
+ .concat(S.projects.filter(p=>p.status==='done'&&p.final&&ok(p.final.seconds)&&ok(p.final.credits)).map(p=>[p.final.seconds,p.final.credits]));
+ const sec=pts.reduce((a,p)=>a+p[0],0);return sec?pts.reduce((a,p)=>a+p[1],0)/sec:null}
+const MAXGEN=30;const minShots=sec=>ok(sec)&&sec>0?Math.ceil(sec/MAXGEN):1;
 function fit(pts){const n=pts.length;if(n<2)return null;const mx=pts.reduce((a,p)=>a+p.shots,0)/n,my=pts.reduce((a,p)=>a+p.h,0)/n;
  let sxy=0,sxx=0,syy=0;for(const p of pts){sxy+=(p.shots-mx)*(p.h-my);sxx+=(p.shots-mx)**2;syy+=(p.h-my)**2}if(!sxx)return null;
  const perShot=sxy/sxx,setup=my-perShot*mx,cp=pts.filter(p=>ok(p.c));
@@ -229,7 +234,7 @@ function priceJob(S,J,dh=0){const C=S.cal,rate=rateOf(S,J.clientType),n=Math.max
  if(J.voice==='record'){vCost=dMin*z(S.rec.talent)+dMin*z(S.rec.studioH)*z(S.rec.studio);fixed=z(S.rec.fixed)}
  const setupH=Math.max(0,C.setup),setups=J.shared?1:n;
  const perVideoH=Math.max(0.25,shotH+revH+vH+dh);
- const hours=perVideoH*n+setupH*setups+fixedH,credits=J.shots*z(C.cred)*cx*n;
+ const hours=perVideoH*n+setupH*setups+fixedH,credits=(ok(C.credSec)&&ok(J.seconds)?J.seconds*C.credSec:J.shots*z(C.cred))*cx*n;
  const cv=S.planYear/(S.planMonth*12),creditCost=credits*(ok(S.topup)&&credits/n>S.planMonth?S.topup:cv);
  const labor=hours*rate,ext=vCost*n+fixed,pre=labor+creditCost+ext,buf=pre*z(S.buffer)/100,risk=pre*z(S.risk)/100,price=pre+buf+risk;
  const vat=S.vatMode==='on'?price*z(S.vatRate)/100:0,total=price+vat;
@@ -283,14 +288,16 @@ function fillCalc(){const j=J();
  $('tplSel').innerHTML=S.tpls.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');$('tplSel').value=S.tpl;
  const t=S.tpls.find(x=>x.id===S.tpl);$('tplDesc').textContent=t?t.desc||'':'הגדרות ידניות';
  document.querySelectorAll('#cSeg button').forEach(b=>b.classList.toggle('on',b.dataset.c===j.clientType));
- for(const k of ['videos','seconds','shots','complexity','voiceShare','revRounds','revHours']){const el=$(k);if(document.activeElement!==el)el.value=ok(j[k])?j[k]:''}
+ for(const k of ['videos','shots','complexity','voiceShare','revRounds','revHours']){const el=$(k);if(document.activeElement!==el)el.value=ok(j[k])?j[k]:''}
+ const so=SECS.includes(j.seconds)||!ok(j.seconds)?SECS:SECS.concat(j.seconds).sort((a,b)=>a-b);
+ $('seconds').innerHTML=so.map(x=>`<option value="${x}">${secTxt(x)}</option>`).join('');$('seconds').value=ok(j.seconds)?j.seconds:15;
  $('voice').value=j.voice;$('shared').checked=!!j.shared;$('sharedRow').hidden=z(j.videos)<2;$('voiceShare').disabled=j.voice==='none'}
 function renderCalc(){fillCalc();const j=J(),R=quoteRange(S,j),v=vatLabel(),w=[];
  if(!R){$('resRange').textContent='לא הוגדר';$('quote').textContent='חסרים נתונים.';return}
  const m=R.mid,n=m.n;
  $('resL').textContent=`מחיר לסרטון${v}`;
  $('resRange').textContent=`${fmt(r50(R.low.perVideo))}–${fmt(r50(R.high.perVideo))} ₪`;
- $('resMid').textContent=`${j.shots} שוטים · ${j.seconds??'?'} שנ' · הערכה ${fmt(r10(m.perVideo))} ₪ · ${fmt(m.hours/n,1)} שעות${n>1&&j.shared?' (כולל חלק מההקמה המשותפת)':''}`;
+ $('resMid').textContent=`${j.shots} שוטים · ${secTxt(z(j.seconds))} · ${fmt(m.hours/n,1)} שעות · ${fmt(m.credits/n)} קרדיטים${n>1&&j.shared?' (כולל חלק מההקמה המשותפת)':''}`;
  $('resTotal').innerHTML=n>1?`<div style="margin-top:4px;font-weight:700">כל ${n} הסרטונים: <span class="n">${fmt(r50(R.low.total))}–${fmt(r50(R.high.total))} ₪</span> <span class="lbl" style="font-weight:400">· ${fmt(m.hours,0)} שעות</span></div>`:'';
  const parts=[['עבודה',m.labor,'--l'],['קרדיטים',m.creditCost,'--c'],['קול',m.ext,'--x'],['באפר',m.buf,'--b'],['מע"מ',m.vat,'--v']].filter(p=>p[1]>0);
  $('split').innerHTML=parts.map(p=>`<i style="width:${p[1]/m.total*100}%;background:var(${p[2]})"></i>`).join('');
@@ -299,10 +306,11 @@ function renderCalc(){fillCalc();const j=J(),R=quoteRange(S,j),v=vatLabel(),w=[]
  if(j.voice!=='none'&&!ok(S.voiceH.align))w.push('שעות סנכרון הקול לא הוגדרו בהגדרות, אז זמן הקול לא נספר.');
  if(j.voice==='clone'&&!ok(S.voiceH.clone))w.push('שעות שיבוט הקול לא הוגדרו בהגדרות.');
  if(j.voice==='record'&&!ok(S.rec.talent))w.push('עלות הקריין לא הוגדרה בהגדרות.');
+ if(j.shots<minShots(j.seconds))w.push(`כל יצירה היא עד ${MAXGEN} שניות, אז ל־${secTxt(z(j.seconds))} צריך לפחות ${minShots(j.seconds)} שוטים.`);
  if(m.hours/S.hpm>12)w.push(`זה ${fmt(m.hours/S.hpm,1)} חודשי עבודה מלאים, יותר משנה.`);
  $('warns').innerHTML=w.map(t=>`<div class="warn">⚠ ${esc(t)}</div>`).join('');
  $('bd').innerHTML=[['תעריף',`${fmt(m.rate)} ₪ לשעה (${CT[j.clientType]})`],['הקמה (דמויות, לוקיישנים, סגנון)',`${fmt(m.setupH,1)} שעות × ${m.setups}`],
-  ['עבודה לסרטון',`${fmt(m.perVideoH,1)} שעות (${j.shots} שוטים × ${fmt(S.cal.perShot,2)})`],['קרדיטים',`${fmt(m.credits)} (${fmt(m.creditCost)} ₪)`],
+  ['עבודה לסרטון',`${fmt(m.perVideoH,1)} שעות (${j.shots} שוטים × ${fmt(S.cal.perShot,2)})`],['קרדיטים',`${fmt(m.credits)} (${fmt(S.cal.credSec,1)} לשנייה סופית · ${fmt(m.creditCost)} ₪)`],
   ['טווח',`± ${fmt(Math.min(S.cal.rmse,0.3*m.hours/n),1)} שעות לסרטון (הסטייה בפרויקטים שלך, עד 30%)`]].map(([a,b])=>`<tr><td>${a}</td><td class="r">${b}</td></tr>`).join('');
  $('quote').textContent=quote(R)}
 function quote(R){const v=vatLabel(),m=R.mid,t=S.tpls.find(x=>x.id===S.tpl),kind=t?t.name:'סרטון כזה';
@@ -312,9 +320,15 @@ function quote(R){const v=vatLabel(),m=R.mid,t=S.tpls.find(x=>x.id===S.tpl),kind
 $('tplSel').addEventListener('change',e=>applyTpl(e.target.value));
 const setNavH=()=>document.documentElement.style.setProperty('--navh',$('tabs').getBoundingClientRect().height+'px');setNavH();addEventListener('resize',setNavH);
 $('cSeg').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){J().clientType=b.dataset.c;save();renderCalc()}});
+const SECS=[5,10,15,20,25,30,35,40,45,50,55,60,75,90,105,120,150,180,210,240,270,300,360,420,480,540,600];
+const secTxt=x=>x<60?`${x} שניות`:`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')} דק'`;
+function setSec(v){const j=J();j.spd=spd();j.seconds=v;j.shots=Math.max(minShots(v),Math.round(v/j.spd));save();renderCalc();$('shots').value=j.shots}
+$('seconds').addEventListener('change',e=>setSec(Number(e.target.value)));
+document.querySelectorAll('[data-sec]').forEach(b=>b.addEventListener('click',()=>{const c=z(J().seconds),d=Number(b.dataset.sec);
+ const nx=d>0?SECS.find(x=>x>c):SECS.slice().reverse().find(x=>x<c);if(nx)setSec(nx)}));
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('input[type=number],input[type=text],input[type=email]'))setTimeout(()=>{try{t.select()}catch(_){}},0)});
 const spd=()=>{const j=J();return ok(j.spd)&&j.spd>0?j.spd:(ok(j.seconds)&&j.shots>0?j.seconds/j.shots:5)};
-for(const k of ['videos','seconds','shots','complexity','voiceShare','revRounds','revHours'])$(k).addEventListener('input',e=>{const j=J(),v=val(e.target);
- if(k==='seconds'&&ok(v)&&v>0){j.spd=spd();j.shots=Math.max(1,Math.round(v/j.spd))}
+for(const k of ['videos','shots','complexity','voiceShare','revRounds','revHours'])$(k).addEventListener('input',e=>{const j=J(),v=val(e.target);
  j[k]=v;if(k==='shots'&&ok(v)&&v>0&&ok(j.seconds))j.spd=j.seconds/v;save();renderCalc()});
 document.querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.st,j=J();j[k]=Math.max(1,z(j[k])+Number(b.dataset.d));if(k==='shots'&&ok(j.seconds))j.spd=j.seconds/j.shots;save();renderCalc()}));
 $('voice').addEventListener('change',e=>{J().voice=e.target.value;save();renderCalc()});
@@ -388,7 +402,7 @@ function renderHist(){const F=fit(fitPoints(S)),C=S.cal;
  $('calBox').innerHTML=`<table><tr><th></th><th class="r">במחשבון</th><th class="r">לפי הנתונים</th></tr>
   <tr><td>הקמה לסרטון (שעות)</td><td class="r n">${fmt(C.setup,2)}</td><td class="r n">${F?fmt(F.setup,2):'—'}</td></tr>
   <tr><td>שעות לשוט</td><td class="r n">${fmt(C.perShot,2)}</td><td class="r n">${F?fmt(F.perShot,2):'—'}</td></tr>
-  <tr><td>קרדיטים לשוט</td><td class="r n">${fmt(C.cred,1)}</td><td class="r n">${F?fmt(F.cred,1):'—'}</td></tr>
+  <tr><td>קרדיטים לשנייה סופית</td><td class="r n">${fmt(C.credSec,1)}</td><td class="r n">${ok(credSecFit(S))?fmt(credSecFit(S),1):'—'}</td></tr>
   <tr><td>סטייה (± שעות)</td><td class="r n">${fmt(C.rmse,2)}</td><td class="r n">${F?fmt(F.rmse,2):'—'}</td></tr></table>
   <p class="lbl">מבוסס על ${F?F.n:0} פרויקטים עם מספר שוטים ידוע${F?`, התאמה R² ${fmt(F.r2,2)}`:''}.</p>
   ${F&&F.setup<0?'<div class="warn">ההקמה יוצאת שלילית, כלומר הנתונים עוד לא עקביים. עדיף לא לעדכן.</div>':''}
@@ -400,7 +414,7 @@ function renderHist(){const F=fit(fitPoints(S)),C=S.cal;
   REF.map(r=>card(r.name,r.status==='done'?'<span class="tag">הושלם</span>':'<span class="tag ab">לא הושלם</span>',
    `${r.hours} שעות · ${r.shots??'?'} שוטים · ${r.seconds??'?'} שניות · ${fmt(r.credits)} קרדיטים${r.shots?` · ${fmt(r.hours/r.shots,2)} שעות לשוט`:''}`,r.note)).join('')}
 $('v-hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.id==='calApply'){const F=fit(fitPoints(S));if(!F||F.setup<0)return;S.cal={setup:+F.setup.toFixed(2),perShot:+F.perShot.toFixed(3),cred:+F.cred.toFixed(1),rmse:+F.rmse.toFixed(2),n:F.n};save();renderHist();toast('tc','המחשבון עודכן');return}
+ if(b.id==='calApply'){const F=fit(fitPoints(S));if(!F||F.setup<0)return;S.cal={setup:+F.setup.toFixed(2),perShot:+F.perShot.toFixed(3),cred:+F.cred.toFixed(1),credSec:ok(credSecFit(S))?+credSecFit(S).toFixed(1):S.cal.credSec,rmse:+F.rmse.toFixed(2),n:F.n};save();renderHist();toast('tc','המחשבון עודכן');return}
  const p=P(b.dataset.doc||b.dataset.mail||b.dataset.reopen);if(!p)return;
  if(b.dataset.doc)copy(docText(p),'th-'+p.id);
  if(b.dataset.mail){if(!S.myEmail){toast('th-'+p.id,'הגדר מייל בהגדרות');return}location.href=`mailto:${encodeURIComponent(S.myEmail)}?subject=${encodeURIComponent('סיכום פרויקט: '+p.name)}&body=${encodeURIComponent(docText(p))}`}
