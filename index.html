@@ -2,18 +2,18 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>מחשבון מחיר וידאו AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>מחשבון וידאו AI</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d7680">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 /*
-VOICE: calm, exact money tool; a price sheet you can turn toward the client.
-IDEA: a production quote slip: inputs on the right, the number large on the left.
-PICTURE: the live price itself, big, with a split bar of labor / credits / recordings / buffer / VAT.
+VOICE: calm, quick money tool you glance at mid-conversation.
+IDEA: a pocket quote slip: pick a kind of video, get a price range.
+PICTURE: the range itself, large, with a thin bar of what drives it.
 COLOUR and TYPE: pale pink ground, ink, teal for money, claret for warnings; system Hebrew sans.
-LAYOUT: two columns above 900px (inputs | sticky result); phone: job, result, rest; sticky bottom bar.
+LAYOUT: one column, tab bar at the bottom on phones and at the top on wide screens.
 */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff6f2,#271e1a);--ink:light-dark(#1a1817,#f3e9e4);
@@ -21,592 +21,400 @@ LAYOUT: two columns above 900px (inputs | sticky result); phone: job, result, re
 --claret:light-dark(#990f3d,#ff7d9f);--field:light-dark(#fff,#1c1512);--l:#0d7680;--c:#e0a458;--x:#5b8c3a;--b:#b07aa1;--v:#990f3d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,"Noto Sans Hebrew",sans-serif;overflow-x:clip;padding-bottom:84px}
-header{padding:20px max(4vw,14px) 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
-h1{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:0;font-weight:800}
-header p{margin:0;color:var(--mute);font-size:14px}
-main{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:10px max(4vw,14px) 20px;max-width:1240px;margin:auto}
-@media(min-width:900px){main{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}
- #res{grid-column:2;grid-row:1/span 9;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}body{padding-bottom:20px}#bar{display:none}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,"Noto Sans Hebrew",sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{padding:calc(14px + env(safe-area-inset-top)) max(4vw,14px) 4px}
+h1{font-size:clamp(22px,4vw,30px);line-height:1.1;margin:0;font-weight:800}
+.view{display:grid;gap:14px;padding:10px max(4vw,14px) 20px;max-width:760px;margin:auto}
+.view[hidden]{display:none}
 section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 h2{font-size:18px;margin:0 0 10px;font-weight:700}
 h3{font-size:15px;margin:14px 0 6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
-input[type=number],input[type=text],select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;width:100%}
+input[type=number],input[type=text],input[type=email],select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;width:100%}
 input[type=number]{direction:ltr;text-align:right}
-input:disabled{opacity:.5}
-input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
-.tog{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;color:var(--ink);cursor:pointer}
-.tog input{width:22px;height:22px;accent-color:var(--teal);flex:none}
-.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto}
+:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
 button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
 button.on,button.pri{background:var(--teal);border-color:var(--teal);color:#fff}
-button.dng{color:var(--claret)}
-.stp{display:flex;gap:6px;align-items:stretch}.stp button{padding:0;width:44px;flex:none;font-size:20px}
+button.dng{color:var(--claret)}button:disabled{opacity:.45}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}.chips button{flex:none;scroll-snap-align:start}
+.stp{display:flex;gap:6px}.stp button{padding:0;width:44px;flex:none;font-size:20px}.stp input{text-align:center}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.tog input{width:22px;height:22px;accent-color:var(--teal);flex:none}
 .n{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-variant-numeric:tabular-nums}
-.big{font-size:clamp(40px,8vw,60px);font-weight:800;line-height:1;color:var(--teal);margin:4px 0}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
-.card{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.card b{display:block;font-size:24px;line-height:1.15}
 .lbl{font-size:13px;color:var(--mute)}
-.split{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:14px 0 8px;background:var(--line)}
-.split i{display:block;height:100%}
-table{width:100%;border-collapse:collapse;font-size:15px}
-td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:start}
-td.r,th.r{text-align:left}
-.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px}
+.big{font-size:clamp(34px,9vw,54px);font-weight:800;line-height:1.05;color:var(--teal);margin:2px 0}
+.split{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:12px 0 6px;background:var(--line)}.split i{height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px}
 .warn{background:light-dark(#fbd3db,#4a1626);color:var(--claret);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:14px;font-weight:600}
-.info{background:light-dark(#fdeee9,#30241f);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:13px}
-.note{font-size:13px;color:var(--mute);border-inline-start:3px solid var(--claret);padding:6px 10px;margin-top:12px}
-.unv{color:var(--claret);font-size:12px}
-.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
-.cmp div{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
-.cmp b{display:block;font-size:17px}
+.note{font-size:13px;color:var(--mute);border-inline-start:3px solid var(--claret);padding:4px 10px;margin-top:10px}
 pre.q{white-space:pre-wrap;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:15px;margin:8px 0}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.blist{display:grid;gap:6px;margin-top:10px}
-.blist button{text-align:start;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.tag{font-size:12px;border-radius:6px;padding:1px 6px;background:var(--line)}
-.tag.ab{background:light-dark(#fbd3db,#4a1626);color:var(--claret)}
-#bar{position:fixed;inset:auto 0 0 0;background:var(--ink);color:var(--bg);display:flex;justify-content:space-around;padding:10px 12px calc(10px + env(safe-area-inset-bottom));font-size:13px;z-index:5}
-#bar b{display:block;font-size:20px}
-footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--field)}
+.cards{display:grid;gap:10px}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:start}td.r,th.r{text-align:left}
+details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:86px;text-align:start;padding:10px 12px}
+.tile b{font-size:15px}.tile .n{font-size:20px;font-weight:700}
+.tile.run{background:var(--teal);border-color:var(--teal);color:#fff}.tile.run .lbl{color:#e8fbfc}
+.tile.done{opacity:.6}
+.timer{font-size:clamp(40px,12vw,64px);font-weight:800;color:var(--teal);line-height:1}
+.tag{font-size:12px;border-radius:6px;padding:1px 7px;background:var(--line)}.tag.ab{background:light-dark(#fbd3db,#4a1626);color:var(--claret)}
 .toast{color:var(--teal);font-size:14px;font-weight:600}
-[hidden]{display:none!important}
-body.trkMode #bar,body.trkMode #hdr{display:none!important}
-#trk{display:grid;gap:14px;padding:10px max(4vw,14px) 20px;max-width:820px;margin:auto}
-#trk[hidden]{display:none!important}
-button:disabled{opacity:.45}
-.shots td,.shots th{padding:4px}.shots input{min-width:0}.shots td:first-child{width:34%}
-body.shotsMode .m-min,body:not(.shotsMode) .m-shots{display:none!important}
-details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:18px}
-@media(max-width:600px){.card b{font-size:20px}.cmp b{font-size:15px}}
-@media(min-width:900px){#bar{display:none}}
+nav#tabs{position:fixed;inset:auto 0 0 0;display:flex;background:var(--ink);padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:4px;z-index:9}
+nav#tabs button{flex:1;background:transparent;border:0;color:var(--bg);font-size:13px;padding:6px 2px;min-height:52px;opacity:.75}
+nav#tabs button.on{opacity:1;background:color-mix(in srgb,var(--bg) 18%,transparent)}
+@media(min-width:900px){nav#tabs{position:static;max-width:760px;margin:8px auto 0;border-radius:12px}body{padding-bottom:20px}}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
 @media(prefers-reduced-motion:no-preference){.split i{transition:width .3s}}
 </style>
 </head>
 <body>
-<header><h1>מחשבון מחיר לפרויקט וידאו AI</h1><p id="hdr"></p></header>
-<nav id="nav" class="seg" style="padding:0 max(4vw,14px);max-width:1240px;margin:6px auto 0"><button type="button" data-v="calc" class="on">מחשבון</button><button type="button" data-v="trk">מעקב זמנים</button></nav>
-<main id="calcView">
-<section id="job"><h2>העבודה</h2>
- <div class="row" style="margin-bottom:10px"><select id="pSel" style="flex:1 1 200px" aria-label="תבנית עבודה"></select><button type="button" id="pApply" class="pri">החל תבנית</button></div>
- <div class="seg" id="cSeg" style="margin-bottom:8px" aria-label="סוג לקוח"><button type="button" data-c="private">לקוח פרטי</button><button type="button" data-c="business">עסק</button><button type="button" data-c="agency">משרד פרסום / מסחרי</button></div>
- <div class="seg" id="mSeg" style="margin-bottom:10px"><button type="button" data-m="shots">לפי שוטים</button><button type="button" data-m="minute">לפי דקה (סדרות)</button></div>
- <div class="grid">
-  <label class="f" style="grid-column:1/-1">שם הלקוח<input type="text" id="client" placeholder="לא הוגדר"></label>
-  <label class="f"><span class="mL">אורך פרק (דקות)</span><div class="stp"><button type="button" data-step="epMin" data-d="-1">−</button><input type="number" id="epMin" min="0" step="1" inputmode="decimal"><button type="button" data-step="epMin" data-d="1">+</button></div></label>
-  <label class="f">+ שניות<input type="number" id="epSec" min="0" max="59" step="5" inputmode="numeric"></label>
-  <label class="f"><span class="nL">מספר פרקים</span><div class="stp"><button type="button" data-step="episodes" data-d="-1">−</button><input type="number" id="episodes" min="1" step="1" inputmode="numeric"><button type="button" data-step="episodes" data-d="1">+</button></div></label>
-  <label class="f m-min">פרויקט ייחוס לתמחור<select id="bSel2"></select></label>
- </div>
- <div class="m-shots">
-  <h3>שוטים בכל סרטון</h3>
-  <table class="shots"><tr><th>רמה</th><th>כמות</th><th>שעות לשוט</th><th>קרדיטים לשוט</th></tr>
-   <tr><td>פשוט<div class="lbl">תנועה קלה, בלי דמויות</div></td><td><input type="number" id="t1n" min="0" step="1" inputmode="numeric"></td><td><input type="number" id="t1h" min="0" step="0.1" placeholder="לא הוגדר" inputmode="decimal"></td><td><input type="number" id="t1c" min="0" step="5" placeholder="לא הוגדר" inputmode="decimal"></td></tr>
-   <tr><td>רגיל<div class="lbl">כמו המקדש</div></td><td><input type="number" id="t2n" min="0" step="1" inputmode="numeric"></td><td><input type="number" id="t2h" min="0" step="0.1" placeholder="לא הוגדר" inputmode="decimal"></td><td><input type="number" id="t2c" min="0" step="5" placeholder="לא הוגדר" inputmode="decimal"></td></tr>
-   <tr><td>מורכב<div class="lbl">דיאלוג, כמה דמויות, VFX</div></td><td><input type="number" id="t3n" min="0" step="1" inputmode="numeric"></td><td><input type="number" id="t3h" min="0" step="0.1" placeholder="לא הוגדר" inputmode="decimal"></td><td><input type="number" id="t3c" min="0" step="5" placeholder="לא הוגדר" inputmode="decimal"></td></tr>
-  </table>
-  <p class="lbl" style="margin:6px 0 0">"רגיל" מכויל משלושה פרויקטים שנמסרו (הכלב: שוט 1, לימואה: 6, המקדש: 9): 1.65 שעות הקמה לעבודה + 1.11 שעות ו־68 קרדיטים לשוט. עריכה כבר כלולה. פשוט ומורכב עוד לא מכוילים.</p>
-  <h3>הקמה (פעם אחת לעבודה) ועריכה</h3>
-  <div class="grid">
-   <label class="f">דמויות לנעילה<input type="number" id="chars" min="0" step="1" inputmode="numeric"></label>
-   <label class="f">שעות לדמות<input type="number" id="charH" min="0" step="0.5" placeholder="לא הוגדר" inputmode="decimal"></label>
-   <label class="f">לוקיישנים לנעילה<input type="number" id="locs" min="0" step="1" inputmode="numeric"></label>
-   <label class="f">שעות ללוקיישן<input type="number" id="locH" min="0" step="0.5" placeholder="לא הוגדר" inputmode="decimal"></label>
-   <label class="f">הקמה בסיסית לעבודה (שעות)<input type="number" id="lookH" min="0" step="0.5" inputmode="decimal"></label>
-   <label class="f">עריכה וסאונד לסרטון (שעות)<input type="number" id="editH" min="0" step="0.5" inputmode="decimal"></label>
+<header><h1>מחשבון וידאו AI</h1></header>
+<nav id="tabs" aria-label="ניווט"><button type="button" data-t="calc">מחשבון</button><button type="button" data-t="trk">מעקב זמנים</button><button type="button" data-t="tpl">תבניות</button><button type="button" data-t="hist">היסטוריה</button><button type="button" data-t="set">הגדרות</button></nav>
+
+<!-- CALCULATOR -->
+<main class="view" id="v-calc">
+ <section>
+  <h2>איזה סרטון?</h2>
+  <div class="chips" id="tplChips"></div>
+  <p class="lbl" id="tplDesc" style="margin:6px 0 0"></p>
+ </section>
+ <section aria-live="polite">
+  <div class="lbl" id="resL">מחיר לסרטון</div>
+  <div class="big n" id="resRange">—</div>
+  <div class="lbl" id="resMid"></div>
+  <div id="resTotal" style="margin-top:8px"></div>
+  <div class="split" id="split" aria-hidden="true"></div><div class="legend" id="legend"></div>
+  <div id="warns"></div>
+  <h3>הודעה ללקוח</h3>
+  <pre class="q" id="quote"></pre>
+  <div class="row"><button class="pri" type="button" id="copyQ">העתק הודעה</button><span class="toast" id="tq"></span></div>
+ </section>
+ <section>
+  <h2>פרטים</h2>
+  <div class="seg" id="cSeg" aria-label="סוג לקוח"><button type="button" data-c="private">לקוח פרטי</button><button type="button" data-c="business">עסק</button><button type="button" data-c="agency">משרד פרסום</button></div>
+  <div class="grid" style="margin-top:12px">
+   <label class="f">כמה סרטונים<div class="stp"><button type="button" data-st="videos" data-d="-1" aria-label="פחות">−</button><input type="number" id="videos" min="1" step="1" inputmode="numeric"><button type="button" data-st="videos" data-d="1" aria-label="יותר">+</button></div></label>
+   <label class="f">קול<select id="voice"><option value="none">בלי קול</option><option value="ai">קריינות AI (ElevenLabs)</option><option value="clone">שיבוט קול הלקוח</option><option value="record">הקלטה אמיתית</option></select></label>
   </div>
- </div>
- <h3>תיקונים ומורכבות</h3>
- <div class="grid">
-  <label class="f"><span class="sL">שעות הקמה לעבודה (פעם אחת)</span><input type="number" id="setupHours" min="0" step="1" inputmode="decimal"></label>
-  <label class="f"><span class="rL">סבבי תיקונים לפרק</span><input type="number" id="revRounds" min="0" step="1" inputmode="numeric"></label>
-  <label class="f">שעות לסבב תיקונים<input type="number" id="revHours" min="0" step="0.5" inputmode="decimal"></label>
-  <label class="f">מכפיל מורכבות (1 = רגיל)<input type="number" id="complexity" min="0" step="0.1" inputmode="decimal"></label>
- </div>
- <p class="lbl m-min" style="margin:6px 0 0" id="setupHint"></p>
- <label class="tog"><input type="checkbox" id="scriptOn">כולל כתיבת תסריט</label>
- <label class="f" style="max-width:200px">שעות תסריט לסרטון<input type="number" id="scriptHours" min="0" step="0.5" inputmode="decimal"></label>
-</section>
-
-<section id="res" aria-live="polite">
- <div class="lbl"><span id="perL">מחיר לפרק</span> <span id="vlab"></span></div>
- <div class="big"><span class="n" id="pEp">—</span></div>
- <div class="lbl" id="amort"></div>
- <div class="cards">
-  <div class="card"><span class="lbl">כל העבודה (<span id="nEp"></span>)</span><b class="n" id="pJob">—</b></div>
-  <div class="card"><span class="lbl" id="pilotL">פיילוט של דקה</span><b class="n" id="pPilot">—</b></div>
-  <div class="card"><span class="lbl">שעות עבודה</span><b class="n" id="hTot">—</b><span class="lbl" id="ftm"></span></div>
-  <div class="card"><span class="lbl">קרדיטים</span><b class="n" id="cTot">—</b><span class="lbl" id="pm"></span></div>
- </div>
- <div id="warns"></div>
- <div class="split" id="split" aria-hidden="true"></div>
- <table id="bd"></table>
- <h2 style="margin-top:14px" id="cmpT">השוואת אורכים</h2>
- <div class="cmp" id="cmp"></div>
- <div class="note">זו הערכה לינארית מפרויקט ייחוס. היא לא צופה התייעלות בסדרה ארוכה (דמויות חוזרות) או קושי בשמירה על עקביות לאורך פרק ארוך. פיילוט ייתן את המספר האמיתי.</div>
- <h2 style="margin-top:14px">הודעה ללקוח</h2>
- <pre class="q" id="quote"></pre>
- <div class="row"><button class="pri" type="button" id="copyQ">העתק הודעה</button><span class="toast" id="tq"></span></div>
-</section>
-
-<section id="dlg"><h2>קול: קריינות ודיאלוג בעברית</h2>
- <label class="tog"><input type="checkbox" id="dlgOn">יש קריינות או דיאלוג בעברית</label>
- <div class="seg" id="vSeg"><button type="button" data-s="eleven">ElevenLabs, קול מוכן</button><button type="button" data-s="clone">ElevenLabs, שיבוט קול הלקוח</button><button type="button" data-s="record">הקלטה אמיתית</button></div>
- <p class="lbl" style="margin:8px 0" id="vHint"></p>
- <div class="grid">
-  <label class="f">חלק הקול בפרק (%)<input type="number" id="dlgShare" min="0" max="100" step="5" inputmode="decimal"></label>
-  <label class="f">שעות סנכרון ועריכה לדקת קול<input type="number" id="alignHPerMin" min="0" step="0.5" placeholder="לא הוגדר" inputmode="decimal"></label>
-  <label class="f">קרדיטי וידאו נוספים לדקת קול (ליפסינק)<input type="number" id="dlgCredPerMin" min="0" step="10" placeholder="לא הוגדר" inputmode="decimal"></label>
- </div>
- <div class="grid vs-el" style="margin-top:10px">
-  <label class="f">מנוי ElevenLabs לחודש (₪)<input type="number" id="elPlan" min="0" step="10" placeholder="לא הוגדר" inputmode="decimal"></label>
-  <label class="f">קרדיטים (תווים) בחודש<input type="number" id="elChars" min="0" step="1000" placeholder="לא הוגדר" inputmode="decimal"></label>
-  <label class="f">תווים לדקת דיבור<input type="number" id="charsPerMin" min="0" step="50" placeholder="לא הוגדר" inputmode="decimal"></label>
-  <label class="f">מספר ניסיונות לכל משפט<input type="number" id="takes" min="1" step="1" inputmode="decimal"></label>
- </div>
- <div class="grid vs-cl" style="margin-top:10px">
-  <label class="f">שעות לשיבוט (איסוף 3 דק' הקלטה, ניקוי, בדיקה)<input type="number" id="cloneHours" min="0" step="0.5" placeholder="לא הוגדר" inputmode="decimal"></label>
-  <label class="f">עלות שיבוט (₪ לעבודה)<input type="number" id="cloneCost" min="0" step="10" placeholder="לא הוגדר" inputmode="decimal"></label>
- </div>
- <div class="grid vs-rec" style="margin-top:10px">
-  <label class="f">קריין / שחקן (₪ לדקת קול)<input type="number" id="talentPerMin" min="0" step="50" placeholder="לא הוגדר" inputmode="decimal"></label>
-  <label class="f">אולפן (₪ לשעה)<input type="number" id="studioRate" min="0" step="10" placeholder="לא הוגדר" inputmode="decimal"></label>
-  <label class="f">שעות אולפן לדקת קול<input type="number" id="studioHPerMin" min="0" step="0.25" placeholder="לא הוגדר" inputmode="decimal"></label>
-  <label class="f">עלות קבועה להקלטה (₪ לעבודה)<input type="number" id="dlgFixed" min="0" step="100" placeholder="לא הוגדר" inputmode="decimal"></label>
- </div>
-</section>
-
-<section id="sty" class="m-min"><h2>סגנון</h2>
- <div class="grid">
-  <label class="f">חלק ריאליסטי בפרק (%)<input type="number" id="realShare" min="0" max="100" step="5" inputmode="decimal"></label>
-  <label class="f">מקדם עלות סגנון קל <span class="unv">הנחה שלא נבדקה</span><input type="number" id="lightFactor" min="0" step="0.05" inputmode="decimal"></label>
- </div>
- <input type="range" id="realRange" min="0" max="100" step="5" style="width:100%;margin-top:10px;accent-color:var(--teal)" aria-label="חלק ריאליסטי">
- <p class="lbl" style="margin:4px 0 0">סגנון קל = קריינות על תמונות עם תנועה עדינה.</p>
-</section>
-
-<section id="cost"><h2>עלויות</h2>
- <div class="grid">
-  <label class="f">תעריף שעתי, לקוח פרטי (₪)<input type="number" id="rate" min="0" step="10" inputmode="decimal"></label>
-  <label class="f">תעריף שעתי, עסק (₪)<input type="number" id="rateBiz" min="0" step="10" placeholder="לא הוגדר" inputmode="decimal"></label>
-  <label class="f">תעריף שעתי, משרד פרסום (₪)<input type="number" id="rateAgency" min="0" step="10" placeholder="לא הוגדר" inputmode="decimal"></label>
-  <label class="f">באפר תיקונים (%)<input type="number" id="buffer" min="0" step="5" inputmode="decimal"></label>
-  <label class="f">תוספת סיכון (%)<input type="number" id="risk" min="0" step="5" inputmode="decimal"></label>
-  <label class="f">מחיר מנוי לשנה (₪)<input type="number" id="planYear" min="0" step="100" inputmode="decimal"></label>
-  <label class="f">קרדיטים בחודש במנוי<input type="number" id="planMonth" min="0" step="100" inputmode="decimal"></label>
-  <label class="f">שעות משרה מלאה בחודש<input type="number" id="hpm" min="1" step="1" inputmode="decimal"></label>
-  <label class="f">מחיר קרדיט בחבילת טעינה (₪)<input type="number" id="topup" min="0" step="0.005" placeholder="לא הוגדר" inputmode="decimal"></label>
- </div>
- <p class="lbl" style="margin:6px 0 0">תוספת סיכון: לטכנולוגיה לא מוכחת או לסוג עבודה שעוד לא הושלם אצלך (ראו פרויקטים שלא הסתיימו).</p>
- <label class="tog"><input type="checkbox" id="topupOn">תמחר קרדיטים מעבר למנוי החודשי לפי חבילת טעינה</label>
- <p class="lbl" id="cv" style="margin:0"></p>
- <h3>מע"מ</h3>
- <div class="seg" id="vatSeg"><button type="button" data-v="off">+ מע"מ</button><button type="button" data-v="on">כולל מע"מ</button><button type="button" data-v="none">עוסק פטור</button></div>
- <label class="f" style="margin-top:8px;max-width:180px">שיעור מע"מ (%)<input type="number" id="vatRate" min="0" step="1" inputmode="decimal"></label>
-</section>
-
-<section id="bench"><h2>פרויקטי ייחוס</h2>
- <div class="blist" id="blist"></div>
- <div class="row" style="margin-top:8px"><button type="button" id="bAdd">+ פרויקט חדש</button><button type="button" class="dng" id="bDel">מחק את הנבחר</button></div>
- <h3 id="bEditT">עריכת הפרויקט הנבחר</h3>
- <div class="grid">
-  <label class="f" style="grid-column:1/-1">שם<input type="text" id="bName"></label>
-  <label class="f">אורך סופי (שניות)<input type="number" id="bSec" min="1" step="1" placeholder="לא הוגדר" inputmode="decimal"></label>
-  <label class="f">שעות סה"כ<input type="number" id="bHours" min="0" step="0.5" placeholder="לא הוגדר" inputmode="decimal"></label>
-  <label class="f">מתוכן הקמה חד־פעמית<input type="number" id="bSetup" min="0" step="0.5" placeholder="לא ידוע" inputmode="decimal"></label>
-  <label class="f">קרדיטים<input type="number" id="bCred" min="0" step="10" placeholder="לא הוגדר" inputmode="decimal"></label>
-  <label class="f">סטטוס<select id="bStatus"><option value="done">הושלם</option><option value="unfinished">לא הושלם</option><option value="unknown">לא ידוע</option></select></label>
-  <label class="f" style="grid-column:1/-1">הערות (למה נעצר, מה היה קשה)<input type="text" id="bNote"></label>
- </div>
- <p class="lbl" style="margin:8px 0 0">כדי לדייק: בכל פרויקט תעד שעות (הקמה בנפרד), ורשום את יתרת הקרדיטים בהתחלה ובסוף.</p>
-</section>
-
-<section id="pre"><h2>תבניות עבודה</h2>
- <p class="lbl" style="margin:0 0 8px">תבנית שומרת: פרויקט ייחוס, הקמה, תיקונים, מורכבות, סגנון, תסריט, דיאלוג, באפר וסיכון.</p>
- <div class="row"><input type="text" id="pName" placeholder="שם תבנית, למשל פרסומת" style="flex:1 1 180px"><button type="button" id="pSave">שמור את ההגדרות כתבנית</button></div>
- <div class="row" style="margin-top:8px"><button type="button" class="dng" id="pDel">מחק את התבנית הנבחרת</button><span class="toast" id="tp"></span></div>
-</section>
-
-<section id="data"><h2>גיבוי והגדרות</h2>
- <div class="row"><button type="button" id="exp">ייצוא JSON</button><button type="button" id="dl">הורדת קובץ</button><label class="f" style="flex-direction:row;align-items:center"><span>ייבוא מקובץ</span><input type="file" id="file" accept=".json,application/json" style="max-width:190px"></label></div>
- <textarea id="json" rows="4" placeholder="כאן מופיע הייצוא, או הדבק JSON לייבוא" style="margin-top:8px;direction:ltr;font-size:13px"></textarea>
- <div class="row" style="margin-top:6px"><button type="button" id="imp">ייבוא מהטקסט</button><button type="button" id="copyJ">העתק JSON</button><button type="button" class="dng" id="reset">איפוס לברירת מחדל</button><span class="toast" id="tj"></span></div>
-</section>
+  <label class="tog" id="sharedRow"><input type="checkbox" id="shared">אותן דמויות ולוקיישנים בכל הסרטונים</label>
+  <details style="margin-top:4px"><summary>מתקדם (אחרי שיחה עם הלקוח)</summary>
+   <div class="grid">
+    <label class="f">אורך סרטון (שניות)<input type="number" id="seconds" min="1" step="5" inputmode="numeric"></label>
+    <label class="f">שוטים בסרטון<div class="stp"><button type="button" data-st="shots" data-d="-1" aria-label="פחות">−</button><input type="number" id="shots" min="1" step="1" inputmode="numeric"><button type="button" data-st="shots" data-d="1" aria-label="יותר">+</button></div></label>
+    <label class="f">מורכבות (1 = רגיל)<input type="number" id="complexity" min="0.1" step="0.1" inputmode="decimal"></label>
+    <label class="f">חלק הקול בסרטון (%)<input type="number" id="voiceShare" min="0" max="100" step="10" inputmode="numeric"></label>
+    <label class="f">סבבי תיקונים לסרטון<input type="number" id="revRounds" min="0" step="1" inputmode="numeric"></label>
+    <label class="f">שעות לסבב תיקונים<input type="number" id="revHours" min="0" step="0.5" inputmode="decimal"></label>
+   </div>
+   <table id="bd" style="margin-top:10px"></table>
+  </details>
+ </section>
 </main>
-<main id="trk" hidden>
-<section id="tNew"><h2>פרויקט חדש</h2>
- <div class="grid">
-  <label class="f">שם הפרויקט<input type="text" id="npName" placeholder="למשל פרסומת לקפה"></label>
-  <label class="f">לקוח<input type="text" id="npClient" placeholder="לא חובה"></label>
-  <label class="f">סוג (תבנית)<select id="npTpl"></select></label>
- </div>
- <div class="row" style="margin-top:10px"><button type="button" class="pri" id="npAdd">הוסף פרויקט</button></div>
-</section>
-<section id="tList"><h2>פרויקטים</h2><div id="plist"></div></section>
-<section id="tProj" hidden></section>
-<section id="tCal"><h2>כיול המחשבון מפרויקטים שהסתיימו</h2><div id="calBox"></div></section>
-<section id="tSet"><h2>הגדרות</h2>
- <label class="f" style="max-width:360px">המייל שלי (לשליחת סיכום פרויקט)<input type="text" id="myEmail" inputmode="email" placeholder="לא הוגדר" style="direction:ltr"></label>
-</section>
+
+<!-- TIME TRACKER -->
+<main class="view" id="v-trk" hidden>
+ <section id="trkActive"></section>
+ <section id="trkNew"><h2>פרויקט חדש</h2>
+  <div class="grid"><label class="f">שם<input type="text" id="npName" placeholder="למשל פרסומת לקפה"></label>
+  <label class="f">סוג<select id="npTpl"></select></label></div>
+  <div class="row" style="margin-top:10px"><button type="button" class="pri" id="npAdd">התחל פרויקט</button></div>
+ </section>
+ <section id="trkOthers"></section>
 </main>
-<div id="bar"><div>לפרק<b class="n" id="bEp">—</b></div><div>כל העבודה<b class="n" id="bJob">—</b></div></div>
-<footer>גרסה <span class="n" id="ver"></span> · הנתונים נשמרים בדפדפן הזה בלבד</footer>
+
+<!-- TEMPLATES -->
+<main class="view" id="v-tpl" hidden>
+ <section><h2>תבניות</h2><p class="lbl" style="margin-top:0">תבנית היא ברירת מחדל לסוג סרטון. בחירה שלה במחשבון ממלאת הכל אוטומטית.</p><div class="cards" id="tplList"></div>
+  <div class="row" style="margin-top:10px"><button type="button" class="pri" id="tplNew">+ תבנית חדשה</button></div></section>
+</main>
+
+<!-- HISTORY -->
+<main class="view" id="v-hist" hidden>
+ <section><h2>כיול המחשבון</h2><div id="calBox"></div></section>
+ <section><h2>פרויקטים שהסתיימו</h2><div class="cards" id="histList"></div></section>
+</main>
+
+<!-- SETTINGS -->
+<main class="view" id="v-set" hidden>
+ <section><h2>תעריפים</h2><div class="grid">
+  <label class="f">לקוח פרטי (₪ לשעה)<input type="number" data-k="rates.private" min="0" step="10" inputmode="decimal"></label>
+  <label class="f">עסק (₪ לשעה)<input type="number" data-k="rates.business" min="0" step="10" placeholder="לא הוגדר" inputmode="decimal"></label>
+  <label class="f">משרד פרסום (₪ לשעה)<input type="number" data-k="rates.agency" min="0" step="10" placeholder="לא הוגדר" inputmode="decimal"></label>
+  <label class="f">באפר תיקונים (%)<input type="number" data-k="buffer" min="0" step="5" inputmode="decimal"></label>
+  <label class="f">תוספת סיכון (%)<input type="number" data-k="risk" min="0" step="5" inputmode="decimal"></label></div>
+  <h3>מע"מ</h3><div class="seg" id="vatSeg"><button type="button" data-v="off">+ מע"מ</button><button type="button" data-v="on">כולל מע"מ</button><button type="button" data-v="none">עוסק פטור</button></div>
+  <label class="f" style="margin-top:8px;max-width:180px">שיעור מע"מ (%)<input type="number" data-k="vatRate" min="0" step="1" inputmode="decimal"></label>
+ </section>
+ <section><h2>Higgsfield</h2><div class="grid">
+  <label class="f">מחיר מנוי לשנה (₪)<input type="number" data-k="planYear" min="0" step="100" inputmode="decimal"></label>
+  <label class="f">קרדיטים בחודש<input type="number" data-k="planMonth" min="1" step="100" inputmode="decimal"></label>
+  <label class="f">מחיר קרדיט בטעינה (₪)<input type="number" data-k="topup" min="0" step="0.005" placeholder="לא הוגדר" inputmode="decimal"></label></div>
+  <p class="lbl" id="cvL" style="margin:8px 0 0"></p></section>
+ <section><h2>קול</h2><div class="grid">
+  <label class="f">ElevenLabs לחודש (₪)<input type="number" data-k="el.plan" min="0" step="5" inputmode="decimal"></label>
+  <label class="f">קרדיטים בחודש<input type="number" data-k="el.chars" min="1" step="1000" inputmode="decimal"></label>
+  <label class="f">קרדיטים לדקת דיבור<input type="number" data-k="el.cpm" min="0" step="50" inputmode="decimal"></label>
+  <label class="f">ניסיונות לכל משפט<input type="number" data-k="el.takes" min="1" step="1" inputmode="decimal"></label>
+  <label class="f">שעות סנכרון לדקת קול<input type="number" data-k="voiceH.align" min="0" step="0.5" placeholder="לא הוגדר" inputmode="decimal"></label>
+  <label class="f">שעות לשיבוט קול (פעם לעבודה)<input type="number" data-k="voiceH.clone" min="0" step="0.5" placeholder="לא הוגדר" inputmode="decimal"></label>
+  <label class="f">קריין (₪ לדקת קול)<input type="number" data-k="rec.talent" min="0" step="50" placeholder="לא הוגדר" inputmode="decimal"></label>
+  <label class="f">אולפן (₪ לשעה)<input type="number" data-k="rec.studio" min="0" step="10" placeholder="לא הוגדר" inputmode="decimal"></label>
+  <label class="f">שעות אולפן לדקת קול<input type="number" data-k="rec.studioH" min="0" step="0.25" placeholder="לא הוגדר" inputmode="decimal"></label>
+  <label class="f">עלות הקלטה קבועה (₪ לעבודה)<input type="number" data-k="rec.fixed" min="0" step="50" placeholder="לא הוגדר" inputmode="decimal"></label></div>
+  <p class="lbl" style="margin:8px 0 0">ElevenLabs Starter: כ־$6 לחודש, 40,000 קרדיטים, שיבוט מיידי כלול (נבדק 6.12.2026).</p></section>
+ <section><h2>כללי</h2><div class="grid">
+  <label class="f" style="grid-column:1/-1">המייל שלי (לסיכומי פרויקטים)<input type="email" data-k="myEmail" data-text="1" placeholder="לא הוגדר" style="direction:ltr"></label>
+  <label class="f">שעות משרה מלאה בחודש<input type="number" data-k="hpm" min="1" step="1" inputmode="decimal"></label></div></section>
+ <section><h2>גיבוי</h2><p class="lbl" style="margin-top:0">הנתונים שמורים רק בטלפון הזה. גבה מדי פעם.</p>
+  <div class="row"><button type="button" id="exp">העתק גיבוי</button><button type="button" id="dl">הורד קובץ גיבוי</button><button type="button" id="shareB">שתף גיבוי</button></div>
+  <textarea id="json" rows="3" placeholder="הדבק כאן גיבוי כדי לשחזר" style="margin-top:8px;direction:ltr;font-size:13px"></textarea>
+  <div class="row" style="margin-top:6px"><button type="button" id="imp">שחזר מהטקסט</button><label class="row lbl">או מקובץ <input type="file" id="file" accept=".json,application/json" style="max-width:180px"></label></div>
+  <div class="row" style="margin-top:6px"><button type="button" class="dng" id="reset">איפוס הגדרות</button><span class="toast" id="tj"></span></div></section>
+</main>
+<footer>גרסה <span class="n" id="ver"></span></footer>
 
 <script>
 /*CALC*/
-const VERSION='4.0.0',SCHEMA=8;
-const PKEYS=['active','setupHours','revRounds','revHours','complexity','realShare','lightFactor','scriptOn','scriptHours',
- 'dlgOn','dlgShare','talentPerMin','studioRate','studioHPerMin','alignHPerMin','dlgCredPerMin','dlgFixed','buffer','risk',
- 'voiceSrc','elPlan','elChars','charsPerMin','takes','cloneHours','cloneCost',
- 'clientType','mode','epMin','epSec','episodes','t1n','t1h','t1c','t2n','t2h','t2c','t3n','t3h','t3c','chars','charH','locs','locH','lookH','editH'];
-const SERIES={active:'temple',setupHours:null,revRounds:0,revHours:0,complexity:1,realShare:100,lightFactor:0.25,scriptOn:false,scriptHours:0,
- dlgOn:false,dlgShare:0,talentPerMin:null,studioRate:null,studioHPerMin:null,alignHPerMin:null,dlgCredPerMin:null,dlgFixed:null,buffer:20,risk:0,
- voiceSrc:'eleven',elPlan:20,elChars:40000,charsPerMin:1000,takes:1,cloneHours:null,cloneCost:0,
- mode:'minute',epMin:10,epSec:0,episodes:1,t1n:0,t1h:null,t1c:null,t2n:0,t2h:1.11,t2c:68.5,t3n:0,t3h:null,t3c:null,chars:0,charH:null,locs:0,locH:null,lookH:1.65,editH:0,clientType:'private'};
-// Fit over 3 delivered projects (dog 1 shot 3.4h, Limoa 6 shots 6.6h, Temple 9 shots 12.7h): 1.65 h setup per job + 1.11 h per shot, R² 0.90.
-// Credits: 1,095.66 over 16 shots = 68.5 per shot. Edit/sound is inside these numbers.
-const TEMPLE_SHOTS=Object.assign({},SERIES,{active:'temple_m',mode:'shots',epMin:0,epSec:45,episodes:1,t2n:9});
-const TPL=()=>[{id:'temple',name:'ריל ריאליסטי כמו המקדש (9 שוטים)',fields:Object.assign({},TEMPLE_SHOTS)},
- {id:'ad',name:'פרסומת מוצר כמו לימואה (6 שוטים)',fields:Object.assign({},TEMPLE_SHOTS,{epSec:14,t2n:6,clientType:'business'})},
- {id:'funny',name:'ריל מצחיק, שוט אחד (כמו הכלב)',fields:Object.assign({},TEMPLE_SHOTS,{epSec:15,t2n:1})},
- {id:'series',name:'סדרה לפי דקה (מפרט מקורי)',fields:Object.assign({},SERIES)}];
-// ElevenLabs (checked 2026-12-06): Starter $6/month at ~3.28 ILS/USD; account limit 40,000 credits/month; ~1 credit per character, ~1,000 per spoken minute; instant cloning included
-const B=(id,name,seconds=null,hours=null,credits=null,status='unknown',note='')=>({id,name,seconds,hours,setupHours:null,credits,status,note});
-// from the sheet "Project hours, credits and models (Nov 5 - Dec 5 2026)": active hours (estimated from timestamps), net credits (measured)
-const BENCH=()=>[B('temple','סרט המקדש (הערכת המפרט)',45,20,1900,'done','הערכה ידנית מהמפרט. הגיליון מודד 12.7 שעות ו־278 קרדיטים.'),
- B('temple_m','סרט המקדש (נמדד)',45,12.7,277.58,'done','גיליון: 17 סשנים, 7 רינדורים בגרסה הסופית, 112.5 קרדיטים על טייקים שנפסלו. MAGI-2.'),
- B('limoa','פרסומת לימואה',14,6.6,472.58,'done','גיליון: נמסר. 365 מתוך 473 קרדיטים על טייקים שנפסלו. Seedance 2.5 + Kling 4.0.'),
- B('savedate','סייב דה דייט לחתונה',50,6.6,1340.25,'done','גיליון: נמסר. 16 סשנים, 528 קרדיטים על טייקים שנפסלו. Seedance 2.5.'),
- B('dog','הכלב התימני המצחיק',15,3.4,345.5,'done','גיליון: יוצא (רגיל + אנכי). 262 מתוך 345 קרדיטים על טייקים שנפסלו. MAGI-2.'),
- Object.assign(B('pooled','ממוצע 4 פרויקטים שנמסרו (לדקה)',60,10.92,1178.67,'done','קו מגמה על המקדש, לימואה, סייב דה דייט והכלב: 3.5 שעות הקמה + 7.4 שעות לדקה. התאמה חלשה (R² 0.37), טעות של כ־3 שעות לפרויקט.'),{setupHours:3.48}),
- B('ww2','סצנת תעלה, מלחמת העולם השנייה',null,2.3,139,'unfinished','גיליון: בעבודה, ממתין לבדיקה.'),
- B('meteor','אסטרואיד מעל עזריאלי',null,1.7,80,'unfinished','גיליון: הושהה בלי תוצר. 4 כשלונות שהוחזרו.'),
- B('telaviv','תל אביב נטושה',null,2.5,136.5,'unfinished','גיליון: ננטש.'),
- B('orbit','מסלול לעין',null,1.4,176,'unfinished','גיליון: הושהה בלי תוצר.')];
-const DEFAULTS=()=>Object.assign({schema:SCHEMA,
- benchmarks:BENCH(),
- presets:TPL(),preset:'temple',
- planYear:2700,planMonth:3000,topup:null,topupOn:false,rate:100,rateBiz:null,rateAgency:null,vatMode:'off',vatRate:18,hpm:160,
- client:''},JSON.parse(JSON.stringify(TEMPLE_SHOTS)));
-function migrate(o){const d=DEFAULTS();if(!o||typeof o!=='object')return d;const s=Object.assign(d,o);
- if(!Array.isArray(s.benchmarks)||!s.benchmarks.length)s.benchmarks=DEFAULTS().benchmarks;
- s.benchmarks=s.benchmarks.map(b=>Object.assign(B(b.id||('b'+Math.random().toString(36).slice(2)),''),b));
- if((o.schema||1)<2){for(const x of DEFAULTS().benchmarks)if(!s.benchmarks.some(b=>b.id===x.id))s.benchmarks.push(x);
-  const t=s.benchmarks.find(b=>b.id==='temple');if(t&&t.status==='unknown')t.status='done'}
- if((o.schema||1)<3){const D=BENCH();s.benchmarks=s.benchmarks.map(b=>{const d=D.find(x=>x.id===b.id);
-   return d&&b.id!=='temple'&&![b.seconds,b.hours,b.credits].some(ok)?Object.assign({},d,{name:b.name||d.name}):b});
-  for(const d of D)if(!s.benchmarks.some(b=>b.id===d.id))s.benchmarks.push(d);
-  const t=s.benchmarks.find(b=>b.id==='temple');if(t&&t.name==='סרט המקדש'){t.name=D[0].name;if(!t.note)t.note=D[0].note}}
- if((o.schema||1)<4){const D=BENCH();for(const id of ['limoa','savedate','dog']){const b=s.benchmarks.find(x=>x.id===id),d=D.find(x=>x.id===id);if(b&&!ok(b.seconds))b.seconds=d.seconds}
-  for(const d of D)if(!s.benchmarks.some(b=>b.id===d.id))d.id==='pooled'?s.benchmarks.splice(2,0,d):s.benchmarks.push(d);
-  if(s.active==='temple')s.active='temple_m'}
- if((o.schema||1)<5){for(const [k,v] of [['elPlan',20],['elChars',40000],['charsPerMin',1000],['cloneCost',0]])if(!ok(s[k]))s[k]=v}
- if((o.schema||1)<6){const D=DEFAULTS();for(const k of PKEYS)if(!(k in o))s[k]=k==='mode'?'minute':SERIES[k];
-  if(Array.isArray(s.presets)){for(const p of s.presets){p.fields=Object.assign({},SERIES,{mode:'minute'},p.fields);if(p.id==='series')p.name=D.presets[3].name}
-   if(!s.presets.some(p=>p.id==='temple'))s.presets.unshift(D.presets[0])}}
- if((o.schema||1)<7){const T=TPL();
-  const fix=f=>{if(f.t2h===1.41)f.t2h=1.11;if(f.t2c===30.8)f.t2c=68.5;if(f.mode==='shots'&&!z(f.lookH))f.lookH=1.65};fix(s);
-  if(Array.isArray(s.presets)){for(const p of s.presets){fix(p.fields);const t=T.find(x=>x.id===p.id);if(t)p.name=t.name}
-   for(const t of T)if(!s.presets.some(p=>p.id===t.id))s.presets.splice(T.indexOf(t),0,t)}}
- if((o.schema||1)<8){if(!('clientType' in o))s.clientType='private';
-  if(Array.isArray(s.presets))for(const p of s.presets){if(!('clientType' in p.fields))p.fields.clientType=p.id==='ad'?'business':'private'}}
- if(!Array.isArray(s.presets)||!s.presets.length)s.presets=DEFAULTS().presets;
- if(!s.benchmarks.some(b=>b.id===s.active))s.active=s.benchmarks[0].id;
- if(!['on','off','none'].includes(s.vatMode))s.vatMode='off';s.schema=SCHEMA;return s}
+const VERSION='5.0.0',SCHEMA=9;
 const ok=v=>typeof v==='number'&&isFinite(v);
 const z=v=>ok(v)?v:0;
-// shots mode: hours = shots by difficulty + edit; setup = characters + locations + look; per-minute mode kept for series
-function prod(s,sec,o){const cx=ok(s.complexity)?s.complexity:1;
- if(s.mode==='shots'){let n=[1,2,3].map(i=>z(s['t'+i+'n']));
-  if(o.pilot){const k=n[1]>0?1:n.findIndex(x=>x>0);n=[0,0,0];if(k>=0)n[k]=1}
-  else if(o.scale!==1)n=n.map(x=>x>0?Math.max(1,Math.round(x*o.scale)):0);
-  if(n.some((x,i)=>x>0&&!ok(s['t'+(i+1)+'h'])))return null;
-  const shots=n.reduce((a,b)=>a+b,0);
-  const prodH=n.reduce((a,x,i)=>a+x*z(s['t'+(i+1)+'h']),0)*cx+(o.pilot?0:z(s.editH));
-  const credits=n.reduce((a,x,i)=>a+x*z(s['t'+(i+1)+'c']),0)*cx;
-  return {b:null,shots,sf:1,cx,prodH,credits,setupBase:z(s.chars)*z(s.charH)+z(s.locs)*z(s.locH)+z(s.lookH)}}
- const b=s.benchmarks.find(x=>x.id===s.active);
- if(!b||![b.seconds,b.hours,b.credits,s.realShare,s.lightFactor].every(ok)||!b.seconds)return null;
- const bSetup=Math.min(z(b.setupHours),b.hours),hps=(b.hours-bSetup)/b.seconds,cps=b.credits/b.seconds;
- const rs=Math.min(Math.max(s.realShare,0),100)/100,sf=rs+(1-rs)*s.lightFactor;
- return {b,hps,cps,sf,cx,prodH:hps*sec*sf*cx,credits:cps*sec*sf*cx,setupBase:bSetup}}
-// one video / episode, before buffer/risk/VAT. null if a core input is not set
-function epCalc(s,sec,scriptH,o={scale:1}){
- if(![s.planYear,s.planMonth,s.rate].every(ok)||!s.planMonth||!ok(sec))return null;
- const p=prod(s,sec,o);if(!p)return null;
- const revH=z(s.revRounds)*z(s.revHours);
- let credits=p.credits,dlgH=0,talent=0,studio=0,dMin=0;
- if(s.dlgOn){const vs=o.pilot&&p.shots?sec/Math.max(1,[1,2,3].reduce((a,i)=>a+z(s['t'+i+'n']),0)):sec;
-  dMin=vs*Math.min(Math.max(z(s.dlgShare),0),100)/100/60;dlgH=dMin*z(s.alignHPerMin);
-  credits+=dMin*z(s.dlgCredPerMin);
-  if(s.voiceSrc==='record'){talent=dMin*z(s.talentPerMin);studio=dMin*z(s.studioHPerMin)*z(s.studioRate)}
-  else talent=ok(s.elPlan)&&s.elChars?dMin*z(s.charsPerMin)*(ok(s.takes)?s.takes:1)*s.elPlan/s.elChars:0}
- const hours=p.prodH+z(scriptH)+revH+dlgH,cv=s.planYear/(s.planMonth*12),useTop=s.topupOn&&ok(s.topup);
- const creditCost=useTop?Math.min(credits,s.planMonth)*cv+Math.max(0,credits-s.planMonth)*s.topup:credits*cv;
- const labor=hours*s.rate,ext=talent+studio;
- return Object.assign(p,{revH,dlgH,dMin,hours,credits,cv,creditCost,labor,ext,pre:labor+creditCost+ext})}
-// a whole job: n videos + one-time setup + optional fixed voice cost
-function jobCalc(s,sec,n,scriptH,o){const e=epCalc(s,sec,scriptH,o);if(!e)return null;
- const clone=s.dlgOn&&s.voiceSrc==='clone';
- const setupH=(s.mode==='shots'?e.setupBase+z(s.setupHours):(ok(s.setupHours)?s.setupHours:e.setupBase))+(clone?z(s.cloneHours):0);
- const setupCost=setupH*s.rate,fixed=!s.dlgOn?0:s.voiceSrc==='record'?z(s.dlgFixed):clone?z(s.cloneCost):0;
- const pre=e.pre*n+setupCost+fixed,buf=pre*z(s.buffer)/100,risk=pre*z(s.risk)/100,price=pre+buf+risk;
- const vat=s.vatMode==='on'&&ok(s.vatRate)?price*s.vatRate/100:0,total=price+vat;
- return {e,n,setupH,setupCost,fixed,pre,buf,risk,price,vat,total,perEp:n?total/n:0,
-  hours:e.hours*n+setupH,credits:e.credits*n,
-  labor:e.labor*n+setupCost,creditCost:e.creditCost*n,ext:e.ext*n+fixed}}
-const effRate=s=>s.clientType==='business'&&ok(s.rateBiz)?s.rateBiz:s.clientType==='agency'&&ok(s.rateAgency)?s.rateAgency:s.rate;
-function job(s){s=Object.assign({},s,{rate:effRate(s)});const sec=z(s.epMin)*60+z(s.epSec),n=ok(s.episodes)?s.episodes:0,sh=s.scriptOn?s.scriptHours:0;
- const J=jobCalc(s,sec,n,sh,{scale:1});if(!J)return null;const sh_=s.mode==='shots';
- const r=Object.assign(J,{sec,ftm:J.hours/s.hpm,pm:J.credits/s.planMonth,
-  pilot:sh_?jobCalc(s,sec,1,0,{pilot:true}):jobCalc(s,60,1,0,{scale:1}),
-  m3:sh_?jobCalc(s,sec,n,sh,{scale:2/3}):jobCalc(s,180,n,sh,{scale:1}),
-  m1:sh_?jobCalc(s,sec,n,sh,{scale:1/3}):jobCalc(s,60,n,sh,{scale:1})});
- r.warnCred=J.e.credits>s.planMonth;r.warnTime=r.ftm>12;return r}
+// Reference projects (sheet "Project hours, credits and models", Nov 5 - Dec 5 2026; shots from Elior)
+const REF=[
+ {id:'dog',name:'הכלב התימני המצחיק',status:'done',seconds:15,shots:1,hours:3.4,credits:345.5,note:'ריל מצחיק, שוט אחד. MAGI-2.'},
+ {id:'limoa',name:'פרסומת לימואה',status:'done',seconds:14,shots:6,hours:6.6,credits:472.58,note:'3 סשנים של בלוקאאוט בבלנדר, הרבה ניסיונות על פיזיקת מים. Seedance 2.5 + Kling 4.0.'},
+ {id:'temple',name:'סרט המקדש',status:'done',seconds:45,shots:9,hours:12.7,credits:277.58,note:'ריאליסטי, 7 שוטים עם בלוקאאוט בבלנדר. MAGI-2.'},
+ {id:'savedate',name:'סייב דה דייט לחתונה',status:'done',seconds:50,shots:null,hours:6.6,credits:1340.25,note:'מספר השוטים לא ידוע, לכן לא בכיול.'},
+ {id:'ww2',name:'סצנת תעלה, מלחמת העולם השנייה',status:'open',seconds:null,shots:null,hours:2.3,credits:139,note:'בעבודה.'},
+ {id:'meteor',name:'אסטרואיד מעל עזריאלי',status:'dropped',seconds:null,shots:null,hours:1.7,credits:80,note:'הושהה בלי תוצר.'},
+ {id:'telaviv',name:'תל אביב נטושה',status:'dropped',seconds:null,shots:null,hours:2.5,credits:136.5,note:'ננטש.'},
+ {id:'orbit',name:'מסלול לעין',status:'dropped',seconds:null,shots:null,hours:1.4,credits:176,note:'הושהה בלי תוצר.'}];
+const TPLS=()=>[
+ {id:'funny',name:'ריל מצחיק קצר',desc:'שוט אחד, כ־15 שניות. כמו הכלב.',seconds:15,shots:1,complexity:1,voice:'none',clientType:'private'},
+ {id:'ad',name:'פרסומת מוצר',desc:'כ־6 שוטים, 15 שניות. כמו לימואה.',seconds:15,shots:6,complexity:1,voice:'none',clientType:'business'},
+ {id:'story',name:'סרטון סיפור ריאליסטי',desc:'כ־9 שוטים, 45 שניות. כמו המקדש.',seconds:45,shots:9,complexity:1,voice:'ai',clientType:'private'},
+ {id:'event',name:'סרטון אירוע (חתונה, בר מצווה)',desc:'כ־6 שוטים, 45 שניות, בקול של בני הזוג.',seconds:45,shots:6,complexity:1,voice:'clone',clientType:'private'}];
+const DEFAULTS=()=>({schema:SCHEMA,rates:{private:100,business:null,agency:null},buffer:20,risk:0,vatMode:'off',vatRate:18,hpm:160,
+ planYear:2700,planMonth:3000,topup:null,el:{plan:20,chars:40000,cpm:1000,takes:1},voiceH:{align:null,clone:null},rec:{talent:null,studio:null,studioH:null,fixed:null},
+ cal:{setup:1.65,perShot:1.11,cred:68.5,rmse:1.22,n:3},tpls:TPLS(),tpl:'ad',
+ job:{clientType:'business',videos:1,shared:false,voice:'none',voiceShare:50,seconds:15,shots:6,complexity:1,revRounds:0,revHours:0},
+ projects:[],active:null,myEmail:''});
+// least squares: hours = setup + perShot * shots, over reference projects with known shots + finished tracked ones
+function fitPoints(S){return REF.filter(r=>r.status==='done'&&ok(r.shots)).map(r=>({name:r.name,shots:r.shots,h:r.hours,c:r.credits}))
+ .concat(S.projects.filter(p=>p.status==='done'&&p.final&&ok(p.final.shots)&&p.final.shots>0&&projMs(p)>=18e5).map(p=>({name:p.name,shots:p.final.shots,h:projMs(p)/3.6e6,c:ok(p.final.credits)?p.final.credits:null})))}
+function fit(pts){const n=pts.length;if(n<2)return null;const mx=pts.reduce((a,p)=>a+p.shots,0)/n,my=pts.reduce((a,p)=>a+p.h,0)/n;
+ let sxy=0,sxx=0,syy=0;for(const p of pts){sxy+=(p.shots-mx)*(p.h-my);sxx+=(p.shots-mx)**2;syy+=(p.h-my)**2}if(!sxx)return null;
+ const perShot=sxy/sxx,setup=my-perShot*mx,cp=pts.filter(p=>ok(p.c));
+ const rmse=Math.sqrt(pts.reduce((a,p)=>a+(p.h-setup-perShot*p.shots)**2,0)/n);
+ return {setup,perShot,cred:cp.reduce((a,p)=>a+p.c,0)/Math.max(1,cp.reduce((a,p)=>a+p.shots,0)),rmse,r2:syy?sxy*sxy/(sxx*syy):1,n}}
+const projMs=p=>(p.entries||[]).reduce((a,e)=>a+e.ms,0)+(p.running?Date.now()-p.running.start:0);
+const rateOf=(S,ct)=>ok(S.rates[ct])?S.rates[ct]:S.rates.private;
+// price of the job in the calculator; dh shifts hours per video (for the low/high range)
+function priceJob(S,J,dh=0){const C=S.cal,rate=rateOf(S,J.clientType),n=Math.max(1,z(J.videos)),cx=ok(J.complexity)?J.complexity:1;
+ if(!ok(rate)||!ok(J.shots)||![C.setup,C.perShot].every(ok))return null;
+ const shotH=J.shots*C.perShot*cx,revH=z(J.revRounds)*z(J.revHours),dMin=J.voice!=='none'?z(J.seconds)*Math.min(100,z(J.voiceShare))/100/60:0;
+ let vH=dMin*z(S.voiceH.align),vCost=0,fixedH=0,fixed=0;
+ if(J.voice==='ai'||J.voice==='clone')vCost=S.el.chars?dMin*z(S.el.cpm)*(ok(S.el.takes)?S.el.takes:1)*z(S.el.plan)/S.el.chars:0;
+ if(J.voice==='clone')fixedH=z(S.voiceH.clone);
+ if(J.voice==='record'){vCost=dMin*z(S.rec.talent)+dMin*z(S.rec.studioH)*z(S.rec.studio);fixed=z(S.rec.fixed)}
+ const setupH=Math.max(0,C.setup),setups=J.shared?1:n;
+ const perVideoH=Math.max(0.25,shotH+revH+vH+dh);
+ const hours=perVideoH*n+setupH*setups+fixedH,credits=J.shots*z(C.cred)*cx*n;
+ const cv=S.planYear/(S.planMonth*12),creditCost=credits*(ok(S.topup)&&credits/n>S.planMonth?S.topup:cv);
+ const labor=hours*rate,ext=vCost*n+fixed,pre=labor+creditCost+ext,buf=pre*z(S.buffer)/100,risk=pre*z(S.risk)/100,price=pre+buf+risk;
+ const vat=S.vatMode==='on'?price*z(S.vatRate)/100:0,total=price+vat;
+ return {n,rate,hours,perVideoH,setupH,setups,credits,creditCost,labor,ext,buf:buf+risk,vat,total,perVideo:total/n}}
+function quoteRange(S,J){const mid=priceJob(S,J);if(!mid)return null;const e=Math.min(ok(S.cal.rmse)?S.cal.rmse:0,0.3*mid.hours/mid.n);
+ return {mid,low:priceJob(S,J,-e),high:priceJob(S,J,e)}}
+function migrate(o){const d=DEFAULTS();if(!o||typeof o!=='object')return d;
+ if((o.schema||1)>=9){const s=Object.assign(d,o);for(const k of ['rates','el','voiceH','rec','cal','job'])s[k]=Object.assign(DEFAULTS()[k],o[k]||{});
+  if(!Array.isArray(s.tpls)||!s.tpls.length)s.tpls=TPLS();if(!Array.isArray(s.projects))s.projects=[];return s}
+ // from v1-v4: keep money settings and tracked projects
+ const s=d;const g=(k,dst,obj=s)=>{if(ok(o[k]))obj[dst]=o[k]};
+ if(ok(o.rate))s.rates.private=o.rate;g('rateBiz','business',s.rates);g('rateAgency','agency',s.rates);
+ for(const k of ['buffer','risk','vatRate','hpm','planYear','planMonth','topup'])g(k,k);if(['on','off','none'].includes(o.vatMode))s.vatMode=o.vatMode;
+ g('elPlan','plan',s.el);g('elChars','chars',s.el);g('charsPerMin','cpm',s.el);g('takes','takes',s.el);g('alignHPerMin','align',s.voiceH);g('cloneHours','clone',s.voiceH);
+ g('talentPerMin','talent',s.rec);g('studioRate','studio',s.rec);g('studioHPerMin','studioH',s.rec);g('dlgFixed','fixed',s.rec);
+ if(typeof o.myEmail==='string')s.myEmail=o.myEmail;
+ if(Array.isArray(o.projects))s.projects=o.projects.map(p=>({id:p.id,name:p.name,tpl:p.tpl||'',status:p.status==='done'?'done':'active',created:p.created,finished:p.finished||null,final:p.final||null,running:null,
+  entries:(p.tasks||[]).flatMap(t=>t.entries.map(e=>({id:e.id,cat:t.cat,start:e.start,ms:e.ms}))),doneCats:(p.tasks||[]).filter(t=>t.done).map(t=>t.cat)}));
+ return s}
 /*ENDCALC*/
 {
 const $=id=>document.getElementById(id);
 const KEY='ai-video-price-calc';
 let S;try{S=migrate(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=DEFAULTS()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const r10=x=>Math.round(x/10)*10;
+const r10=x=>Math.round(x/10)*10,r50=x=>Math.round(x/50)*50;
 const fmt=(x,d=0)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
-const money=x=>ok(x)?fmt(r10(x))+' ₪':'לא הוגדר';
-const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const bench=()=>S.benchmarks.find(b=>b.id===S.active);
-const STAT={done:'הושלם',unfinished:'לא הושלם',unknown:'סטטוס לא ידוע'};
-const NUMS=['rateBiz','rateAgency','t1n','t1h','t1c','t2n','t2h','t2c','t3n','t3h','t3c','chars','charH','locs','locH','lookH','editH','epMin','epSec','episodes','setupHours','revRounds','revHours','complexity','scriptHours','dlgShare','talentPerMin','studioRate','elPlan','elChars','charsPerMin','takes','cloneHours','cloneCost',
- 'studioHPerMin','alignHPerMin','dlgCredPerMin','dlgFixed','realShare','lightFactor','rate','buffer','risk','planYear','planMonth','hpm','topup','vatRate'];
-const CHK=['scriptOn','topupOn','dlgOn'];
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const val=el=>el.value.trim()===''?null:Number(el.value);
-const setV=(el,v)=>{if(document.activeElement!==el)el.value=ok(v)?v:''};
-function fill(){for(const k of NUMS)setV($(k),S[k]);for(const k of CHK)$(k).checked=!!S[k];
- $('client').value=S.client||'';$('realRange').value=ok(S.realShare)?S.realShare:100;
- const opts=S.benchmarks.map(b=>`<option value="${esc(b.id)}"${b.id===S.active?' selected':''}>${esc(b.name||'ללא שם')}${b.status==='unfinished'?' (לא הושלם)':''}</option>`).join('');
- $('bSel2').innerHTML=opts;
- $('pSel').innerHTML=S.presets.map(p=>`<option value="${esc(p.id)}"${p.id===S.preset?' selected':''}>${esc(p.name)}</option>`).join('');
- $('blist').innerHTML=S.benchmarks.map(b=>`<button type="button" data-b="${esc(b.id)}" class="${b.id===S.active?'on':''}"><span>${esc(b.name||'ללא שם')}</span><span class="lbl" style="color:inherit"><span class="n">${ok(b.seconds)?b.seconds+'s':'?'} · ${ok(b.hours)?b.hours+'h':'?'} · ${ok(b.credits)?fmt(b.credits)+'cr':'?'}</span> <span class="tag ${b.status==='unfinished'?'ab':''}">${STAT[b.status]||''}</span></span></button>`).join('');
- const b=bench();setV($('bSec'),b.seconds);setV($('bHours'),b.hours);setV($('bSetup'),b.setupHours);setV($('bCred'),b.credits);
- if(document.activeElement!==$('bName'))$('bName').value=b.name||'';if(document.activeElement!==$('bNote'))$('bNote').value=b.note||'';
- $('bStatus').value=b.status||'unknown';$('bEditT').textContent=`עריכה: ${b.name||'ללא שם'}`;
- $('setupHours').placeholder=S.mode==='shots'?'0':ok(b.setupHours)?`מהייחוס: ${b.setupHours}`:'0 (לא ידוע בייחוס)'}
-function vatLabel(){return S.vatMode==='on'?' כולל מע"מ':S.vatMode==='off'?' + מע"מ':''}
-function render(){const b=bench();const R=job(S);
- const SH=S.mode==='shots';document.body.classList.toggle('shotsMode',SH);
- document.querySelectorAll('#mSeg button').forEach(x=>x.classList.toggle('on',x.dataset.m===S.mode));
- document.querySelectorAll('#cSeg button').forEach(x=>x.classList.toggle('on',x.dataset.c===S.clientType));
- document.querySelector('.mL').textContent=SH?'אורך סרטון (דקות)':'אורך פרק (דקות)';document.querySelector('.nL').textContent=SH?'מספר סרטונים':'מספר פרקים';
- document.querySelector('.sL').textContent=SH?'שעות הקמה נוספות':'שעות הקמה לעבודה (פעם אחת)';document.querySelector('.rL').textContent=SH?'סבבי תיקונים לסרטון':'סבבי תיקונים לפרק';
- document.querySelectorAll('#vatSeg button').forEach(x=>x.classList.toggle('on',x.dataset.v===S.vatMode));
- $('vatRate').disabled=S.vatMode!=='on';$('scriptHours').disabled=!S.scriptOn;
- document.querySelectorAll('#dlg .grid input').forEach(i=>i.disabled=!S.dlgOn);
- document.querySelectorAll('#vSeg button').forEach(x=>x.classList.toggle('on',x.dataset.s===S.voiceSrc));
- const vs=S.voiceSrc;document.querySelector('.vs-el').hidden=vs==='record';document.querySelector('.vs-cl').hidden=vs!=='clone';document.querySelector('.vs-rec').hidden=vs!=='record';
- $('vHint').textContent=vs==='eleven'?'לתוכן כללי. מנוי Starter: כ־$6 לחודש, 40,000 קרדיטים, כ־1,000 קרדיטים לדקת דיבור (נבדק 6.12.2026).':vs==='clone'?'ללקוח ספציפי: הלקוח שולח 3 דקות הקלטה, משבטים ומייצרים ב־ElevenLabs. שיבוט מיידי כלול במנוי (8 מקומות פנויים מתוך 10). שעות השיבוט נספרות פעם אחת לעבודה.':'הלקוח מקליט בעצמו או באולפן. עלויות קריין ואולפן הן שורות נפרדות.';
- const unit=SH?'סרטון':'פרק';$('pilotL').textContent=SH?'פיילוט: הקמה + שוט אחד':'פיילוט של דקה';
- $('hdr').textContent=SH?`לפי שוטים: ${[1,2,3].reduce((a,i)=>a+z(S['t'+i+'n']),0)} שוטים בסרטון של ${lenHeb()}`:`מתומחר לפי ${b.name||'פרויקט ייחוס'}: ${ok(b.seconds)?b.seconds:'?'} שניות, ${ok(b.hours)?b.hours:'?'} שעות, ${ok(b.credits)?fmt(b.credits):'?'} קרדיטים`;
- $('vlab').textContent=vatLabel();$('nEp').textContent=`${ok(S.episodes)?S.episodes:0} ${SH?'סרטונים':'פרקים'}`;$('perL').textContent=SH?'מחיר לסרטון':'מחיר לפרק';
- $('cv').textContent=ok(S.planYear)&&S.planMonth?`שווי קרדיט במנוי: ${(S.planYear/(S.planMonth*12)).toFixed(4)} ₪`+(S.topupOn&&!ok(S.topup)?' · מחיר טעינה לא הוגדר, מתומחר לפי המנוי':''):'שווי קרדיט: לא הוגדר';
- const bSetup=ok(b.setupHours)?b.setupHours:null;
- $('setupHint').textContent=bSetup===null?'בפרויקט הייחוס לא ידוע כמה מהשעות היו הקמה, לכן כל השעות נחשבות עבודה לדקה. זה מייקר עבודות ארוכות.':`בייחוס: ${bSetup} שעות הקמה, ${fmt(b.hours-bSetup,1)} שעות עבודה על ${b.seconds} שניות.`;
- const w=[];
- if(!R){for(const id of ['pEp','pJob','pPilot','hTot','cTot','bEp','bJob'])$(id).textContent='לא הוגדר';
-  $('ftm').textContent=$('pm').textContent=$('amort').textContent='';$('split').innerHTML='';$('bd').innerHTML='';$('cmp').innerHTML='';
-  $('warns').innerHTML=SH?'<div class="warn">חסרות שעות לשוט באחת הרמות שיש בה שוטים.</div>':`<div class="warn">לפרויקט הייחוס "${esc(b.name)}" חסרים אורך, שעות או קרדיטים. מלא אותם בפרויקטי ייחוס.</div>`;
-  $('quote').textContent='חסרים נתונים לחישוב.';return}
- const e=R.e;
- $('pEp').textContent=money(R.perEp);$('pJob').textContent=money(R.total);$('pPilot').textContent=money(R.pilot.total);
- $('bEp').textContent=money(R.perEp);$('bJob').textContent=money(R.total);
- $('amort').textContent=R.setupH||R.fixed?`כולל חלק יחסי מהקמה של ${fmt(R.setupH,1)} שעות${R.fixed?' ועלות קול קבועה':''}`:'';
- $('hTot').textContent=fmt(R.hours,1);$('ftm').textContent=`${fmt(R.ftm,1)} חודשי משרה מלאה`;
- $('cTot').textContent=fmt(R.credits);$('pm').textContent=`${fmt(R.pm,1)} חודשי מנוי`;
- if(S.clientType!=='private'&&!ok(S.clientType==='business'?S.rateBiz:S.rateAgency))w.push(['warn',`לא הוגדר תעריף ל${S.clientType==='business'?'עסק':'משרד פרסום'}, אז המחיר לפי התעריף הפרטי (${fmt(S.rate)} ₪). הגדר אותו בעלויות.`]);
- if(R.warnCred)w.push(['warn',`${unit} אחד צורך ${fmt(e.credits)} קרדיטים, יותר מחודש שלם של המנוי (${fmt(S.planMonth)}).`]);
- if(R.warnTime)w.push(['warn',`העבודה דורשת ${fmt(R.ftm,1)} חודשי משרה מלאה, יותר משנה.`]);
- if(!SH&&b.status==='unfinished')w.push(['warn','פרויקט הייחוס לא הושלם, אז השעות שלו חלקיות. השתמש בו לסיכון, לא כבסיס מחיר.']);
- if(S.dlgOn){
-  const need=[['alignHPerMin','שעות סנכרון'],['dlgCredPerMin','קרדיטים לליפסינק']].concat(S.voiceSrc==='record'?[['talentPerMin','קריין'],['studioRate','מחיר אולפן'],['studioHPerMin','שעות אולפן']]:
-   [['elPlan','מחיר מנוי ElevenLabs'],['elChars','קרדיטים בחודש'],['charsPerMin','תווים לדקה']].concat(S.voiceSrc==='clone'?[['cloneHours','שעות שיבוט']]:[]));
-  const miss=need.filter(([k])=>!ok(S[k])).map(x=>x[1]);
-  if(!ok(S.dlgShare)||!S.dlgShare)w.push(['warn','הקול מסומן אבל חלקו בפרק הוא 0%.']);
-  if(miss.length)w.push(['warn',`בקול חסר: ${miss.join(', ')}. הם נספרים כ־0 עד שתמלא.`])}
- const unf=S.benchmarks.filter(x=>x.status==='unfinished');
- if(!SH&&unf.length&&!z(S.risk))w.push(['info',`${unf.length} פרויקטים לא הושלמו (${unf.map(x=>x.name).join(', ')}). אם העבודה דומה להם, שקול תוספת סיכון.`]);
- $('warns').innerHTML=w.map(([c,t])=>`<div class="${c}">${c==='warn'?'⚠ ':''}${esc(t)}</div>`).join('');
- const T=R.total,parts=[['עבודה',R.labor,'--l'],['קרדיטים',R.creditCost,'--c'],['קול והקלטות',R.ext,'--x'],['באפר וסיכון',R.buf+R.risk,'--b'],['מע"מ',R.vat,'--v']];
- $('split').innerHTML=parts.filter(p=>p[1]>0).map(p=>`<i style="width:${p[1]/T*100}%;background:var(${p[2]})"></i>`).join('');
- const sub={'עבודה':`(<span class="n">${fmt(R.hours,1)}</span> שעות × <span class="n">${fmt(effRate(S))}</span>)`,'קרדיטים':`(<span class="n">${fmt(R.credits)}</span>)`};
- $('bd').innerHTML=`<tr><th>פירוק לכל העבודה</th><th class="r">₪</th><th class="r">%</th></tr>`+parts.filter(p=>p[1]>0||p[0]==='עבודה'||p[0]==='קרדיטים').map(p=>
-  `<tr><td><span class="dot" style="background:var(${p[2]})"></span>${p[0]} <span class="lbl">${sub[p[0]]||''}</span></td><td class="r n">${fmt(r10(p[1]))}</td><td class="r n">${fmt(T?p[1]/T*100:0)}%</td></tr>`).join('')+
-  `<tr><td colspan="3" class="lbl">שעות ל${unit}: ${fmt(e.prodH,1)} ${SH?`הפקה ועריכה (${e.shots} שוטים)`:'הפקה'}${e.revH?` · ${fmt(e.revH,1)} תיקונים`:''}${e.dlgH?` · ${fmt(e.dlgH,1)} סנכרון דיאלוג`:''}${S.scriptOn&&z(S.scriptHours)?` · ${fmt(S.scriptHours,1)} תסריט`:''}${R.setupH?` · ועוד ${fmt(R.setupH,1)} הקמה לכל העבודה`:''}</td></tr>`;
- const L=(lab,x)=>`<div><span class="lbl">${lab}</span><b class="n">${money(x.perEp)}</b><span class="lbl">סה"כ <span class="n">${money(x.total)}</span></span></div>`;
- $('cmp').innerHTML=SH?L(`${e.shots} שוטים (מבוקש)`,R)+L(`${R.m3.e.shots} שוטים`,R.m3)+L(`${R.m1.e.shots} שוטים`,R.m1):L(`${epLen()} (מבוקש)`,R)+L('3 דקות',R.m3)+L('דקה',R.m1);
- $('cmpT').textContent=SH?'השוואת היקף':'השוואת אורכים';
- $('quote').textContent=quote(R)}
-function lenHeb(){const m=z(S.epMin),s=z(S.epSec);return !m?`${s} שניות`:s?`${m}:${String(s).padStart(2,'0')} דקות`:`${m} דקות`}
-function epLen(){const m=z(S.epMin),s=z(S.epSec);return s?`${m}:${String(s).padStart(2,'0')} דק'`:`${m} דק'`}
-function quote(R){if(S.mode==='shots'){const v=vatLabel(),n=R.n,e=R.e;
- return `לגבי מחיר, אני רוצה להיות שקוף איתך.
-סרטון של ${lenHeb()} עם בערך ${e.shots} שוטים${R.setupH?`, כולל בניית הדמויות והסגנון`:''}, זה בסביבות ${fmt(r10(R.perEp))} ₪${n>1?' לסרטון':''}${v}.${n>1?`\nל־${n} סרטונים: ${fmt(r10(R.total))} ₪${v}.`:''}
-יש כמה כיוונים:
-1. גרסה מצומצמת של ${R.m3.e.shots} שוטים, בערך ${fmt(r10(R.m3.perEp))} ₪${v}
-2. שילוב של סצנות ריאליסטיות וקריינות על תמונות, שמוריד את המחיר
-3. פיילוט של שוט אחד, ב-${fmt(r10(R.pilot.total))} ₪${v}
-מה נשמע לך?`}
- const b=bench(),m=z(S.epMin),s=z(S.epSec);const mins=s?`${m}:${String(s).padStart(2,'0')}`:`${m}`;const v=vatLabel();
- return `לגבי מחיר, אני רוצה להיות שקוף איתך.
-${b.name} הוא ${b.seconds} שניות, ולקח לי בערך ${b.hours} שעות עבודה.
-פרק של ${mins} דקות באותה רמה זה בערך פי ${fmt(R.sec/b.seconds,1)} מזה, אז מדובר בסביבות ${fmt(r10(R.perEp))} ₪ לפרק${v}.
-יש כמה כיוונים:
-1. פרקים של 3 דקות, בערך ${fmt(r10(R.m3.perEp))} ₪ לפרק${v}
-2. שילוב של סצנות ריאליסטיות וקריינות על תמונות, שמוריד מאוד את המחיר
-3. פיילוט של דקה, ב-${fmt(r10(R.pilot.total))} ₪${v}
-מה נשמע לך?`}
-function update(){save();fill();render()}
-for(const k of NUMS)$(k).addEventListener('input',e=>{S[k]=val(e.target);if(k==='realShare')$('realRange').value=ok(S[k])?S[k]:100;save();render()});
-document.querySelectorAll('input[type=number]').forEach(el=>el.addEventListener('blur',fill));
-for(const k of CHK)$(k).addEventListener('change',e=>{S[k]=e.target.checked;update()});
-$('realRange').addEventListener('input',e=>{S.realShare=Number(e.target.value);$('realShare').value=S.realShare;save();render()});
-document.querySelectorAll('#vSeg button').forEach(x=>x.addEventListener('click',()=>{S.voiceSrc=x.dataset.s;update()}));
-document.querySelectorAll('#mSeg button').forEach(x=>x.addEventListener('click',()=>{S.mode=x.dataset.m;update()}));
-document.querySelectorAll('#cSeg button').forEach(x=>x.addEventListener('click',()=>{S.clientType=x.dataset.c;update()}));
-$('client').addEventListener('input',e=>{S.client=e.target.value;save()});
-document.querySelectorAll('#vatSeg button').forEach(x=>x.addEventListener('click',()=>{S.vatMode=x.dataset.v;update()}));
-document.querySelectorAll('[data-step]').forEach(x=>x.addEventListener('click',()=>{const k=x.dataset.step,min=k==='episodes'?1:0;
- S[k]=Math.max(min,z(S[k])+Number(x.dataset.d));update()}));
-$('bSel2').addEventListener('change',e=>{S.active=e.target.value;update()});
-$('blist').addEventListener('click',e=>{const t=e.target.closest('[data-b]');if(t){S.active=t.dataset.b;update()}});
-$('bName').addEventListener('input',e=>{bench().name=e.target.value;save();render()});
-$('bName').addEventListener('change',fill);
-$('bNote').addEventListener('input',e=>{bench().note=e.target.value;save()});
-$('bStatus').addEventListener('change',e=>{bench().status=e.target.value;update()});
-for(const [id,k] of [['bSec','seconds'],['bHours','hours'],['bSetup','setupHours'],['bCred','credits']])$(id).addEventListener('input',e=>{bench()[k]=val(e.target);save();render()});
-$('bAdd').addEventListener('click',()=>{const id='b'+Date.now();S.benchmarks.push(Object.assign(B(id,'פרויקט חדש')));S.active=id;update();$('bName').focus();$('bName').select()});
-const arm=(btn,label,again,fn)=>{let t=0;btn.addEventListener('click',()=>{if(Date.now()-t>3000){t=Date.now();btn.textContent=again;setTimeout(()=>btn.textContent=label,3000);return}t=0;btn.textContent=label;fn()})};
-arm($('bDel'),'מחק את הנבחר','לחץ שוב למחיקה',()=>{if(S.benchmarks.length<2)return;S.benchmarks=S.benchmarks.filter(b=>b.id!==S.active);S.active=S.benchmarks[0].id;update()});
-const toast=(id,t)=>{$(id).textContent=t;setTimeout(()=>$(id).textContent='',2500)};
-$('pSel').addEventListener('change',e=>{S.preset=e.target.value;save()});
-$('pApply').addEventListener('click',()=>{const p=S.presets.find(x=>x.id===$('pSel').value);if(!p)return;S.preset=p.id;
- for(const k of PKEYS)if(k in p.fields)S[k]=p.fields[k];if(!S.benchmarks.some(b=>b.id===S.active))S.active=S.benchmarks[0].id;update();toast('tp','התבנית הוחלה')});
-$('pSave').addEventListener('click',()=>{const name=$('pName').value.trim()||`תבנית ${S.presets.length+1}`;const f={};for(const k of PKEYS)f[k]=S[k];
- const ex=S.presets.find(p=>p.name===name);if(ex)ex.fields=f;else{const id='p'+Date.now();S.presets.push({id,name,fields:f});S.preset=id}
- $('pName').value='';update();toast('tp',ex?'התבנית עודכנה':'נשמרה תבנית')});
-arm($('pDel'),'מחק את התבנית הנבחרת','לחץ שוב למחיקה',()=>{if(S.presets.length<2){toast('tp','חייבת להישאר תבנית');return}
- S.presets=S.presets.filter(p=>p.id!==$('pSel').value);S.preset=S.presets[0].id;update()});
-async function copy(text,id){try{await navigator.clipboard.writeText(text);toast(id,'הועתק')}catch(e){
- const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();let k=false;try{k=document.execCommand('copy')}catch(_){}t.remove();toast(id,k?'הועתק':'סמן והעתק ידנית')}}
-$('copyQ').addEventListener('click',()=>copy($('quote').textContent,'tq'));
-const dump=()=>JSON.stringify(Object.assign({app:'ai-video-price-calc',version:VERSION},S),null,1);
-$('exp').addEventListener('click',()=>{$('json').value=dump();toast('tj','הייצוא בתיבה')});
-$('copyJ').addEventListener('click',()=>copy($('json').value||dump(),'tj'));
-$('dl').addEventListener('click',()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));
- a.download=`price-calculator-settings-${new Date().toLocaleDateString('sv')}.json`;document.body.appendChild(a);a.click();a.remove();toast('tj','אם לא ירד קובץ, השתמש בהעתקה')}catch(e){toast('tj','ההורדה חסומה כאן, השתמש בהעתקה')}});
-function load(text){try{const o=JSON.parse(text);delete o.app;delete o.version;S=migrate(o);update();toast('tj','ההגדרות יובאו')}catch(e){toast('tj','קובץ JSON לא תקין')}}
-$('imp').addEventListener('click',()=>load($('json').value));
-$('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>load(r.result);r.readAsText(f);e.target.value=''});
-arm($('reset'),'איפוס לברירת מחדל','לחץ שוב לאיפוס',()=>{const keepB=S.benchmarks,keepP=S.presets;S=DEFAULTS();
- for(const x of S.benchmarks)if(!keepB.some(b=>b.id===x.id))keepB.push(x);S.benchmarks=keepB;
- if(!keepP.some(p=>p.id==='series'))keepP.unshift(S.presets[0]);S.presets=keepP;update();toast('tj','אופס (פרויקטים ותבניות נשמרו)')});
-// ---- time tracker ----
-const CATS={script:'תסריט',assets:'יצירת נכסים (דמויות, לוקיישנים)',gen:'יצירת וידאו',edit:'עריכה וסאונד',client:'לקוח ותיקונים',other:'אחר'};
-if(!Array.isArray(S.projects))S.projects=[];if(!('myEmail' in S))S.myEmail='';
-let openP=null;
+const toast=(id,t)=>{$(id).textContent=t;setTimeout(()=>{$(id).textContent=''},2500)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const hms=ms=>{const t=Math.floor(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`};
-const taskMs=t=>t.entries.reduce((a,e)=>a+e.ms,0)+(t.runStart?Date.now()-t.runStart:0);
-const projMs=p=>p.tasks.reduce((a,t)=>a+taskMs(t),0);
-const projById=id=>S.projects.find(p=>p.id===id);
 const dstr=ts=>new Date(ts).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
-function stopAll(except){for(const p of S.projects)for(const t of p.tasks)if(t.runStart&&t!==except){t.entries.push({id:uid(),start:t.runStart,ms:Date.now()-t.runStart});t.runStart=null}}
-function view(v){document.body.classList.toggle('trkMode',v==='trk');$('calcView').hidden=v==='trk';$('trk').hidden=v!=='trk';
- document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='trk')renderTrk();try{localStorage.setItem(KEY+'-view',v)}catch(e){}}
-function renderTrk(){
- $('npTpl').innerHTML=S.presets.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
- if(document.activeElement!==$('myEmail'))$('myEmail').value=S.myEmail||'';
- const act=S.projects.filter(p=>p.status!=='done'),done=S.projects.filter(p=>p.status==='done');
- const row=p=>`<button type="button" data-open="${p.id}" class="${p.id===openP?'on':''}"><span>${esc(p.name)}${p.client?` · ${esc(p.client)}`:''}</span><span class="n">${hms(projMs(p))}${p.tasks.some(t=>t.runStart)?' ●':''}</span></button>`;
- $('plist').innerHTML=(act.length?`<div class="blist">${act.map(row).join('')}</div>`:'<p class="lbl">אין פרויקטים פעילים.</p>')+
-  (done.length?`<h3>הסתיימו</h3><div class="blist">${done.map(row).join('')}</div>`:'');
- renderProj();renderCal()}
-function renderProj(){const p=projById(openP),box=$('tProj');if(!p){box.hidden=true;return}box.hidden=false;const fin=p.status==='done';
- const byCat={};for(const t of p.tasks)byCat[t.cat]=(byCat[t.cat]||0)+taskMs(t);
- box.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(p.name)}</h2><span class="tag">${fin?'הסתיים':'פעיל'}</span></div>
- <p class="lbl" style="margin:4px 0 10px">נפתח ${dstr(p.created)}${p.client?` · ${esc(p.client)}`:''} · סה"כ <b class="n" data-live="p">${hms(projMs(p))}</b></p>
- ${fin?'':`<div class="row"><select id="ntCat" style="flex:1 1 160px">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><input type="text" id="ntLabel" placeholder="תיאור (לא חובה)" style="flex:1 1 160px"><button type="button" id="ntAdd" class="pri">הוסף משימה</button></div>`}
- <div style="margin-top:10px;display:grid;gap:10px">${p.tasks.map(t=>taskHtml(p,t,fin)).join('')||'<p class="lbl">אין משימות עדיין.</p>'}</div>
- <h3>זמן לפי סוג</h3><table>${Object.entries(byCat).map(([k,ms])=>`<tr><td>${CATS[k]||k}</td><td class="r n">${hms(ms)}</td></tr>`).join('')||'<tr><td class="lbl">—</td></tr>'}</table>
- ${fin?finSummary(p):`<h3>סיום פרויקט</h3><div class="grid">
-  <label class="f">מספר שוטים בגרסה הסופית<input type="number" id="fpShots" min="0" step="1" inputmode="numeric"></label>
-  <label class="f">אורך סופי (שניות)<input type="number" id="fpSec" min="0" step="1" inputmode="numeric"></label>
-  <label class="f">קרדיטים שנוצלו (לא חובה)<input type="number" id="fpCred" min="0" step="1" inputmode="decimal"></label></div>
-  <div class="row" style="margin-top:8px"><button type="button" class="pri" id="fpDone">סיים פרויקט</button><span class="toast" id="tf"></span></div>`}
- <div class="row" style="margin-top:12px"><button type="button" id="pDoc">העתק סיכום</button><button type="button" id="pMail">שלח למייל</button><button type="button" id="pShare">שתף</button>
-  ${fin?'<button type="button" id="pReopen">פתח מחדש</button>':''}<button type="button" class="dng" id="pDelP">מחק פרויקט</button><span class="toast" id="tpj"></span></div>`}
-function taskHtml(p,t,fin){const run=!!t.runStart;
- return `<div class="card" data-task="${t.id}"><div class="row" style="justify-content:space-between"><b style="font-size:16px">${CATS[t.cat]||t.cat}${t.label?` · ${esc(t.label)}`:''}${t.done?' <span class="tag">הושלמה</span>':''}</b><b class="n" style="font-size:22px" data-live="${t.id}">${hms(taskMs(t))}</b></div>
- ${fin||t.done?'':`<div class="row" style="margin-top:6px"><button type="button" class="${run?'dng':'pri'}" data-tog="${t.id}" style="flex:1">${run?'■ עצור ושמור':'▶ הפעל טיימר'}</button><button type="button" data-fin="${t.id}">סיים משימה</button></div>`}
- ${t.entries.length?`<details style="margin-top:6px"><summary style="font-size:14px;min-height:36px">${t.entries.length} הרצות</summary><table>${t.entries.map(e=>`<tr><td class="lbl">${dstr(e.start)}</td><td class="r"><input type="number" min="0" step="1" value="${Math.round(e.ms/60000)}" data-ent="${t.id}:${e.id}" aria-label="דקות" style="width:90px;min-height:36px;padding:4px 8px"> דק'</td><td class="r"><button type="button" class="dng" data-del="${t.id}:${e.id}" style="min-height:36px;padding:2px 10px">✕</button></td></tr>`).join('')}</table></details>`:''}
- ${fin?'':`<div class="row" style="margin-top:6px"><input type="number" min="1" step="1" placeholder="הוסף דקות ידנית" data-man="${t.id}" style="flex:1 1 120px;min-height:40px"><button type="button" data-addman="${t.id}" style="min-height:40px">הוסף</button>${t.done?`<button type="button" data-undone="${t.id}" style="min-height:40px">החזר לפעילה</button>`:''}</div>`}</div>`}
-function finSummary(p){const f=p.final||{},h=projMs(p)/3.6e6;
- return `<h3>נתוני סיום</h3><p>${ok(f.shots)?f.shots:'?'} שוטים · ${ok(f.seconds)?f.seconds:'?'} שניות · ${ok(f.credits)?fmt(f.credits):'?'} קרדיטים · <span class="n">${fmt(h,1)}</span> שעות${ok(f.shots)&&f.shots?` · <span class="n">${fmt(h/f.shots,2)}</span> שעות לשוט`:''}</p>`}
-function docText(p){const byCat={};for(const t of p.tasks)byCat[t.cat]=(byCat[t.cat]||0)+taskMs(t);const f=p.final||{};
- return [`סיכום פרויקט: ${p.name}`,p.client?`לקוח: ${p.client}`:'',`נפתח: ${dstr(p.created)}${p.finished?` · הסתיים: ${dstr(p.finished)}`:''}`,`סה"כ זמן: ${hms(projMs(p))} (${fmt(projMs(p)/3.6e6,1)} שעות)`,
-  ok(f.shots)?`שוטים: ${f.shots} · אורך: ${ok(f.seconds)?f.seconds:'?'} שניות · קרדיטים: ${ok(f.credits)?f.credits:'?'}`:'','','זמן לפי סוג:',
-  ...Object.entries(byCat).map(([k,ms])=>`- ${CATS[k]||k}: ${hms(ms)}`),'','משימות:',
-  ...p.tasks.map(t=>`- ${CATS[t.cat]||t.cat}${t.label?` (${t.label})`:''}: ${hms(taskMs(t))}, ${t.entries.length} הרצות${t.done?', הושלמה':''}`)].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n')}
-// fit setup + hours per shot from the 3 calibration projects plus finished tracked ones
-const BASEPTS=[{n:'הכלב',shots:1,h:3.4,c:345.5},{n:'לימואה',shots:6,h:6.6,c:472.58},{n:'המקדש',shots:9,h:12.7,c:277.58}];
-function fit(){const pts=BASEPTS.concat(S.projects.filter(p=>p.status==='done'&&p.final&&ok(p.final.shots)&&p.final.shots>0).map(p=>({n:p.name,shots:p.final.shots,h:projMs(p)/3.6e6,c:ok(p.final.credits)?p.final.credits:null})));
- const n=pts.length,mx=pts.reduce((a,p)=>a+p.shots,0)/n,my=pts.reduce((a,p)=>a+p.h,0)/n;
- let sxy=0,sxx=0,syy=0;for(const p of pts){sxy+=(p.shots-mx)*(p.h-my);sxx+=(p.shots-mx)**2;syy+=(p.h-my)**2}
- if(!sxx)return {pts};const k=sxy/sxx,a=my-k*mx,cp=pts.filter(p=>ok(p.c));
- return {pts,k,a,r2:syy?sxy*sxy/(sxx*syy):1,cps:cp.reduce((x,p)=>x+p.c,0)/Math.max(1,cp.reduce((x,p)=>x+p.shots,0))}}
-function renderCal(){const F=fit();if(!ok(F.k)){$('calBox').innerHTML='<p class="lbl">אין מספיק נתונים.</p>';return}
- const added=F.pts.length-BASEPTS.length;
- $('calBox').innerHTML=`<p class="lbl" style="margin-top:0">מבוסס על ${F.pts.length} פרויקטים (${BASEPTS.length} מהגיליון${added?` + ${added} שתיעדת כאן`:''}). R² ${fmt(F.r2,2)}.</p>
- <table><tr><th></th><th class="r">עכשיו במחשבון</th><th class="r">לפי הנתונים</th></tr>
- <tr><td>הקמה לעבודה (שעות)</td><td class="r n">${ok(S.lookH)?fmt(S.lookH,2):'—'}</td><td class="r n">${fmt(Math.max(0,F.a),2)}</td></tr>
- <tr><td>שעות לשוט רגיל</td><td class="r n">${ok(S.t2h)?fmt(S.t2h,2):'—'}</td><td class="r n">${fmt(F.k,2)}</td></tr>
- <tr><td>קרדיטים לשוט רגיל</td><td class="r n">${ok(S.t2c)?fmt(S.t2c,1):'—'}</td><td class="r n">${fmt(F.cps,1)}</td></tr></table>
- ${F.a<0?'<p class="warn">ההקמה יוצאת שלילית, כלומר הנתונים עוד לא עקביים. עדיף לא לעדכן.</p>':''}
- <div class="row" style="margin-top:8px"><button type="button" id="calApply" ${added&&F.a>=0?'':'disabled'}>עדכן את המחשבון</button><span class="lbl">${added?'כדאי לעדכן רק אם המספרים נראים סבירים.':'יתעדכן אחרי שתסיים פרויקט עם מספר שוטים.'}</span><span class="toast" id="tc"></span></div>`}
-$('nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)view(b.dataset.v)});
-$('myEmail').addEventListener('input',e=>{S.myEmail=e.target.value.trim();save()});
-$('npAdd').addEventListener('click',()=>{const name=$('npName').value.trim();if(!name){$('npName').focus();return}
- const p={id:uid(),name,client:$('npClient').value.trim(),tpl:$('npTpl').value,status:'active',created:Date.now(),tasks:[],final:null};
- S.projects.unshift(p);openP=p.id;$('npName').value='';$('npClient').value='';save();renderTrk();$('tProj').scrollIntoView({behavior:'smooth'})});
-$('plist').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){openP=b.dataset.open;renderTrk();$('tProj').scrollIntoView({behavior:'smooth'})}});
-$('tProj').addEventListener('click',e=>{const p=projById(openP);if(!p)return;const d=e.target.closest('button');if(!d)return;
- const T=id=>p.tasks.find(t=>t.id===id);
- if(d.id==='ntAdd'){p.tasks.push({id:uid(),cat:$('ntCat').value,label:$('ntLabel').value.trim(),entries:[],runStart:null,done:false});save();renderTrk();return}
- if(d.dataset.tog){const t=T(d.dataset.tog);if(t.runStart){t.entries.push({id:uid(),start:t.runStart,ms:Date.now()-t.runStart});t.runStart=null}else{stopAll(t);t.runStart=Date.now()}save();renderTrk();return}
- if(d.dataset.fin){const t=T(d.dataset.fin);if(t.runStart){t.entries.push({id:uid(),start:t.runStart,ms:Date.now()-t.runStart});t.runStart=null}t.done=true;save();renderTrk();return}
- if(d.dataset.undone){T(d.dataset.undone).done=false;save();renderTrk();return}
- if(d.dataset.del){const [tid,eid]=d.dataset.del.split(':'),t=T(tid);t.entries=t.entries.filter(x=>x.id!==eid);save();renderTrk();return}
- if(d.dataset.addman){const t=T(d.dataset.addman),inp=document.querySelector(`[data-man="${t.id}"]`),m=Number(inp.value);if(m>0){t.entries.push({id:uid(),start:Date.now(),ms:m*60000,manual:true});save();renderTrk()}return}
- if(d.id==='fpDone'){const shots=val($('fpShots')),sec=val($('fpSec'));if(!ok(shots)||!shots){toast('tf','מלא מספר שוטים');return}
-  stopAll();p.final={shots,seconds:sec,credits:val($('fpCred'))};p.status='done';p.finished=Date.now();save();renderTrk();return}
- if(d.id==='pReopen'){p.status='active';save();renderTrk();return}
- if(d.id==='pDoc'){copy(docText(p),'tpj');return}
- if(d.id==='pMail'){const u=`mailto:${encodeURIComponent(S.myEmail||'')}?subject=${encodeURIComponent('סיכום פרויקט: '+p.name)}&body=${encodeURIComponent(docText(p))}`;
-  const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
-  if(!S.myEmail)toast('tpj','הגדר את המייל שלך בהגדרות');return}
- if(d.id==='pShare'){if(navigator.share)navigator.share({title:p.name,text:docText(p)}).catch(()=>{});else copy(docText(p),'tpj');return}
- if(d.id==='pDelP'){if(d.dataset.arm&&Date.now()-d.dataset.arm<3000){S.projects=S.projects.filter(x=>x!==p);openP=null;save();renderTrk()}else{d.dataset.arm=Date.now();d.textContent='לחץ שוב למחיקה'}return}});
-$('tProj').addEventListener('change',e=>{const i=e.target.closest('[data-ent]');if(!i)return;const [tid,eid]=i.dataset.ent.split(':'),p=projById(openP),t=p.tasks.find(x=>x.id===tid),en=t.entries.find(x=>x.id===eid),m=Number(i.value);
- if(en&&m>=0){en.ms=m*60000;en.edited=true;save();renderTrk()}});
-$('calBox').addEventListener('click',e=>{if(e.target.id!=='calApply')return;const F=fit();if(!ok(F.k)||F.a<0)return;
- S.lookH=+F.a.toFixed(2);S.t2h=+F.k.toFixed(2);S.t2c=+F.cps.toFixed(1);for(const p of S.presets)if(p.fields.mode==='shots'){p.fields.lookH=S.lookH;p.fields.t2h=S.t2h;p.fields.t2c=S.t2c}
- update();renderTrk();toast('tc','המחשבון עודכן')});
-setInterval(()=>{if($('trk').hidden)return;const p=projById(openP);if(!p)return;for(const t of p.tasks)if(t.runStart){const el=document.querySelector(`[data-live="${t.id}"]`);if(el)el.textContent=hms(taskMs(t))}
- const pl=document.querySelector('[data-live="p"]');if(pl)pl.textContent=hms(projMs(p))},1000);
-try{if(localStorage.getItem(KEY+'-view')==='trk')view('trk')}catch(e){}
+const getK=(k)=>k.split('.').reduce((o,p)=>o?.[p],S);
+const setK=(k,v)=>{const ps=k.split('.'),last=ps.pop();ps.reduce((o,p)=>o[p],S)[last]=v};
+async function copy(text,id){try{await navigator.clipboard.writeText(text);toast(id,'הועתק')}catch(e){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();let k=false;try{k=document.execCommand('copy')}catch(_){}t.remove();toast(id,k?'הועתק':'סמן והעתק ידנית')}}
+const vatLabel=()=>S.vatMode==='on'?' כולל מע"מ':S.vatMode==='off'?' + מע"מ':'';
+const CT={private:'לקוח פרטי',business:'עסק',agency:'משרד פרסום'};
+
+// ---------- tabs ----------
+function tab(t){for(const v of ['calc','trk','tpl','hist','set'])$('v-'+v).hidden=v!==t;
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ ({calc:renderCalc,trk:renderTrk,tpl:renderTpl,hist:renderHist,set:renderSet})[t]();try{localStorage.setItem(KEY+'-tab',t)}catch(e){}window.scrollTo(0,0)}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)});
+
+// ---------- calculator ----------
+const J=()=>S.job;
+function applyTpl(id){const t=S.tpls.find(x=>x.id===id);if(!t)return;S.tpl=id;
+ Object.assign(S.job,{seconds:t.seconds,shots:t.shots,complexity:t.complexity??1,voice:t.voice||'none',clientType:t.clientType||S.job.clientType});save();renderCalc()}
+function fillCalc(){const j=J();
+ $('tplChips').innerHTML=S.tpls.map(t=>`<button type="button" data-tp="${esc(t.id)}" class="${t.id===S.tpl?'on':''}">${esc(t.name)}</button>`).join('');
+ const t=S.tpls.find(x=>x.id===S.tpl);$('tplDesc').textContent=t?t.desc||'':'הגדרות ידניות';
+ document.querySelectorAll('#cSeg button').forEach(b=>b.classList.toggle('on',b.dataset.c===j.clientType));
+ for(const k of ['videos','seconds','shots','complexity','voiceShare','revRounds','revHours']){const el=$(k);if(document.activeElement!==el)el.value=ok(j[k])?j[k]:''}
+ $('voice').value=j.voice;$('shared').checked=!!j.shared;$('sharedRow').hidden=z(j.videos)<2;$('voiceShare').disabled=j.voice==='none'}
+function renderCalc(){fillCalc();const j=J(),R=quoteRange(S,j),v=vatLabel(),w=[];
+ if(!R){$('resRange').textContent='לא הוגדר';$('quote').textContent='חסרים נתונים.';return}
+ const m=R.mid,n=m.n;
+ $('resL').textContent=`מחיר לסרטון${v}`;
+ $('resRange').textContent=`${fmt(r50(R.low.perVideo))}–${fmt(r50(R.high.perVideo))} ₪`;
+ $('resMid').textContent=`הערכה: ${fmt(r10(m.perVideo))} ₪ · ${fmt(m.hours/n,1)} שעות לסרטון${n>1&&j.shared?' (כולל חלק מההקמה המשותפת)':''}`;
+ $('resTotal').innerHTML=n>1?`<div class="card"><span class="lbl">כל ${n} הסרטונים</span><div class="n" style="font-size:24px;font-weight:800">${fmt(r50(R.low.total))}–${fmt(r50(R.high.total))} ₪</div><span class="lbl">${fmt(m.hours,0)} שעות · ${fmt(m.hours/S.hpm,1)} חודשי עבודה מלאים</span></div>`:'';
+ const parts=[['עבודה',m.labor,'--l'],['קרדיטים',m.creditCost,'--c'],['קול',m.ext,'--x'],['באפר',m.buf,'--b'],['מע"מ',m.vat,'--v']].filter(p=>p[1]>0);
+ $('split').innerHTML=parts.map(p=>`<i style="width:${p[1]/m.total*100}%;background:var(${p[2]})"></i>`).join('');
+ $('legend').innerHTML=parts.map(p=>`<span><span class="dot" style="background:var(${p[2]})"></span>${p[0]} ${fmt(p[1]/m.total*100)}%</span>`).join('');
+ if(j.clientType!=='private'&&!ok(S.rates[j.clientType]))w.push(`לא הוגדר תעריף ל${CT[j.clientType]}, אז המחיר לפי התעריף הפרטי. אפשר להגדיר בהגדרות.`);
+ if(j.voice!=='none'&&!ok(S.voiceH.align))w.push('שעות סנכרון הקול לא הוגדרו בהגדרות, אז זמן הקול לא נספר.');
+ if(j.voice==='clone'&&!ok(S.voiceH.clone))w.push('שעות שיבוט הקול לא הוגדרו בהגדרות.');
+ if(j.voice==='record'&&!ok(S.rec.talent))w.push('עלות הקריין לא הוגדרה בהגדרות.');
+ if(m.hours/S.hpm>12)w.push(`זה ${fmt(m.hours/S.hpm,1)} חודשי עבודה מלאים, יותר משנה.`);
+ $('warns').innerHTML=w.map(t=>`<div class="warn">⚠ ${esc(t)}</div>`).join('');
+ $('bd').innerHTML=[['תעריף',`${fmt(m.rate)} ₪ לשעה (${CT[j.clientType]})`],['הקמה (דמויות, לוקיישנים, סגנון)',`${fmt(m.setupH,1)} שעות × ${m.setups}`],
+  ['עבודה לסרטון',`${fmt(m.perVideoH,1)} שעות (${j.shots} שוטים × ${fmt(S.cal.perShot,2)})`],['קרדיטים',`${fmt(m.credits)} (${fmt(m.creditCost)} ₪)`],
+  ['טווח',`± ${fmt(Math.min(S.cal.rmse,0.3*m.hours/n),1)} שעות לסרטון (הסטייה בפרויקטים שלך, עד 30%)`]].map(([a,b])=>`<tr><td>${a}</td><td class="r">${b}</td></tr>`).join('');
+ $('quote').textContent=quote(R)}
+function quote(R){const v=vatLabel(),m=R.mid,t=S.tpls.find(x=>x.id===S.tpl),kind=t?t.name:'סרטון כזה';
+ const lines=[`היי, תודה על הפנייה!`,`${kind} עולה בדרך כלל בין ${fmt(r50(R.low.perVideo))} ל־${fmt(r50(R.high.perVideo))} ₪ לסרטון${v}.`];
+ if(m.n>1)lines.push(`ל־${m.n} סרטונים מדובר בסביבות ${fmt(r50(R.low.total))}–${fmt(r50(R.high.total))} ₪${v}.`);
+ lines.push('המחיר המדויק תלוי באורך, במספר הסצנות, בדמויות ובקול.','אם מתאים לך, נקבע שיחה קצרה ואחריה אשלח הצעה מסודרת.');return lines.join('\n')}
+$('tplChips').addEventListener('click',e=>{const b=e.target.closest('[data-tp]');if(b)applyTpl(b.dataset.tp)});
+$('cSeg').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){J().clientType=b.dataset.c;save();renderCalc()}});
+for(const k of ['videos','seconds','shots','complexity','voiceShare','revRounds','revHours'])$(k).addEventListener('input',e=>{J()[k]=val(e.target);save();renderCalc()});
+document.querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.st;J()[k]=Math.max(1,z(J()[k])+Number(b.dataset.d));save();renderCalc()}));
+$('voice').addEventListener('change',e=>{J().voice=e.target.value;save();renderCalc()});
+$('shared').addEventListener('change',e=>{J().shared=e.target.checked;save();renderCalc()});
+$('copyQ').addEventListener('click',()=>copy($('quote').textContent,'tq'));
+
+// ---------- tracker ----------
+const CATS={script:'תסריט',assets:'נכסים: דמויות ולוקיישנים',gen:'יצירת וידאו',edit:'עריכה וסאונד',client:'לקוח ותיקונים',other:'אחר'};
+const P=id=>S.projects.find(p=>p.id===id);
+const catMs=(p,c)=>p.entries.filter(e=>e.cat===c).reduce((a,e)=>a+e.ms,0)+(p.running&&p.running.cat===c?Date.now()-p.running.start:0);
+function stop(p){if(p&&p.running){p.entries.push({id:uid(),cat:p.running.cat,start:p.running.start,ms:Date.now()-p.running.start});p.running=null}}
+function renderTrk(){const p=P(S.active);
+ $('npTpl').innerHTML=S.tpls.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')+'<option value="">אחר</option>';
+ const others=S.projects.filter(x=>x.status!=='done'&&x!==p);
+ $('trkOthers').hidden=!others.length;$('trkOthers').innerHTML=`<h2>פרויקטים פתוחים נוספים</h2><div class="cards">${others.map(x=>`<button type="button" data-sw="${x.id}" class="row" style="justify-content:space-between"><span>${esc(x.name)}</span><span class="n">${hms(projMs(x))}</span></button>`).join('')}</div>`;
+ const a=$('trkActive');if(!p){a.innerHTML='<h2>אין פרויקט פעיל</h2><p class="lbl" style="margin:0">פתח פרויקט חדש למטה. כל לחיצה על סוג משימה מפעילה את הטיימר שלה, ולחיצה נוספת עוצרת ושומרת.</p>';$('trkNew').hidden=false;return}
+ $('trkNew').hidden=true;
+ a.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(p.name)}</h2><button type="button" id="trkSwitch">החלף / חדש</button></div>
+ <div class="lbl">${p.running?`רץ עכשיו: ${CATS[p.running.cat]}`:'הטיימר עצור. לחץ על משימה כדי להתחיל.'}</div>
+ <div class="timer n" data-live="cur">${hms(p.running?Date.now()-p.running.start:0)}</div><div class="lbl">סה"כ בפרויקט: <span class="n" data-live="tot">${hms(projMs(p))}</span></div>
+ <div class="tiles" style="margin-top:12px">${Object.entries(CATS).map(([k,v])=>{const run=p.running&&p.running.cat===k,done=p.doneCats.includes(k);
+  return `<button type="button" class="tile ${run?'run':''} ${done?'done':''}" data-cat="${k}"><b>${v}${done?' ✓':''}</b><span class="n" data-live="c-${k}">${hms(catMs(p,k))}</span><span class="lbl">${run?'■ לחץ לעצירה':done?'הושלמה · לחץ להמשך':'▶ לחץ להפעלה'}</span></button>`}).join('')}</div>
+ <div class="row" style="margin-top:10px">${p.running?`<button type="button" data-fincat="${p.running.cat}">✓ סיים את "${CATS[p.running.cat]}"</button>`:''}</div>
+ <details style="margin-top:8px"><summary>יומן ותיקון זמנים (${p.entries.length})</summary>
+  <table>${p.entries.slice().reverse().map(e=>`<tr><td>${CATS[e.cat]}<div class="lbl">${dstr(e.start)}</div></td><td class="r"><input type="number" min="0" value="${Math.round(e.ms/60000)}" data-ent="${e.id}" aria-label="דקות" style="width:84px;min-height:38px;padding:4px 8px"> דק'</td><td class="r"><button type="button" class="dng" data-del="${e.id}" style="min-height:38px;padding:2px 10px" aria-label="מחק">✕</button></td></tr>`).join('')||'<tr><td class="lbl">עוד אין רישומים.</td></tr>'}</table>
+  <div class="row" style="margin-top:8px"><select id="manCat" style="flex:1 1 150px">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><input type="number" id="manMin" min="1" placeholder="דקות" style="flex:0 1 100px"><button type="button" id="manAdd">הוסף ידנית</button></div></details>
+ <h3>סיום פרויקט</h3><div class="grid"><label class="f">שוטים בגרסה הסופית<input type="number" id="fpShots" min="1" inputmode="numeric"></label>
+ <label class="f">אורך סופי (שניות)<input type="number" id="fpSec" min="1" inputmode="numeric"></label><label class="f">קרדיטים (לא חובה)<input type="number" id="fpCred" min="0" inputmode="decimal"></label></div>
+ <div class="row" style="margin-top:8px"><button type="button" class="pri" id="fpDone">סיים פרויקט ושמור בהיסטוריה</button><button type="button" class="dng" id="pDel">מחק</button><span class="toast" id="tf"></span></div>`}
+$('npAdd').addEventListener('click',()=>{const name=$('npName').value.trim();if(!name){$('npName').focus();return}stop(P(S.active));
+ const p={id:uid(),name,tpl:$('npTpl').value,status:'active',created:Date.now(),entries:[],doneCats:[],running:null,final:null};S.projects.unshift(p);S.active=p.id;$('npName').value='';save();renderTrk()});
+$('trkOthers').addEventListener('click',e=>{const b=e.target.closest('[data-sw]');if(b){stop(P(S.active));S.active=b.dataset.sw;save();renderTrk()}});
+$('trkActive').addEventListener('click',e=>{const p=P(S.active),b=e.target.closest('button');if(!p||!b)return;
+ if(b.id==='trkSwitch'){stop(p);S.active=null;save();renderTrk();$('npName').focus();return}
+ if(b.dataset.cat){const c=b.dataset.cat,was=p.running&&p.running.cat===c;stop(p);if(!was){p.running={cat:c,start:Date.now()};p.doneCats=p.doneCats.filter(x=>x!==c)}save();renderTrk();return}
+ if(b.dataset.fincat){stop(p);if(!p.doneCats.includes(b.dataset.fincat))p.doneCats.push(b.dataset.fincat);save();renderTrk();return}
+ if(b.dataset.del){p.entries=p.entries.filter(x=>x.id!==b.dataset.del);save();renderTrk();return}
+ if(b.id==='manAdd'){const m=val($('manMin'));if(m>0){p.entries.push({id:uid(),cat:$('manCat').value,start:Date.now(),ms:m*60000,manual:true});save();renderTrk()}return}
+ if(b.id==='fpDone'){const sh=val($('fpShots'));if(!ok(sh)||sh<1){toast('tf','מלא מספר שוטים');$('fpShots').focus();return}stop(p);
+  p.final={shots:sh,seconds:val($('fpSec')),credits:val($('fpCred'))};p.status='done';p.finished=Date.now();S.active=null;save();tab('hist');return}
+ if(b.id==='pDel'){if(b.dataset.arm&&Date.now()-b.dataset.arm<3000){S.projects=S.projects.filter(x=>x!==p);S.active=null;save();renderTrk()}else{b.dataset.arm=Date.now();b.textContent='לחץ שוב למחיקה'}}});
+$('trkActive').addEventListener('change',e=>{const i=e.target.closest('[data-ent]');if(!i)return;const p=P(S.active),en=p.entries.find(x=>x.id===i.dataset.ent),m=Number(i.value);if(en&&m>=0){en.ms=m*60000;save();renderTrk()}});
+setInterval(()=>{if($('v-trk').hidden)return;const p=P(S.active);if(!p||!p.running)return;
+ const q=s=>document.querySelector(`[data-live="${s}"]`);q('cur').textContent=hms(Date.now()-p.running.start);q('tot').textContent=hms(projMs(p));const c=q('c-'+p.running.cat);if(c)c.textContent=hms(catMs(p,p.running.cat))},1000);
+
+// ---------- templates ----------
+function renderTpl(){$('tplList').innerHTML=S.tpls.map(t=>`<div class="card" data-tid="${esc(t.id)}"><div class="grid">
+ <label class="f" style="grid-column:1/-1">שם<input type="text" data-tf="name" value="${esc(t.name)}"></label>
+ <label class="f" style="grid-column:1/-1">תיאור<input type="text" data-tf="desc" value="${esc(t.desc||'')}"></label>
+ <label class="f">שוטים<input type="number" data-tf="shots" min="1" value="${t.shots??''}" inputmode="numeric"></label>
+ <label class="f">אורך (שניות)<input type="number" data-tf="seconds" min="1" value="${t.seconds??''}" inputmode="numeric"></label>
+ <label class="f">מורכבות<input type="number" data-tf="complexity" min="0.1" step="0.1" value="${t.complexity??1}" inputmode="decimal"></label>
+ <label class="f">קול<select data-tf="voice">${[['none','בלי'],['ai','AI'],['clone','שיבוט'],['record','הקלטה']].map(([k,v])=>`<option value="${k}" ${t.voice===k?'selected':''}>${v}</option>`).join('')}</select></label>
+ <label class="f">לקוח<select data-tf="clientType">${Object.entries(CT).map(([k,v])=>`<option value="${k}" ${t.clientType===k?'selected':''}>${v}</option>`).join('')}</select></label></div>
+ <div class="row" style="margin-top:8px"><button type="button" data-use="${esc(t.id)}">פתח במחשבון</button><button type="button" class="dng" data-tdel="${esc(t.id)}">מחק</button></div></div>`).join('')}
+$('tplList').addEventListener('input',e=>{const f=e.target.dataset.tf;if(!f)return;const t=S.tpls.find(x=>x.id===e.target.closest('[data-tid]').dataset.tid);
+ t[f]=e.target.type==='number'?val(e.target):e.target.value;save()});
+$('tplList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.use){applyTpl(b.dataset.use);tab('calc')}
+ if(b.dataset.tdel){if(S.tpls.length<2)return;if(b.dataset.arm&&Date.now()-b.dataset.arm<3000){S.tpls=S.tpls.filter(t=>t.id!==b.dataset.tdel);if(S.tpl===b.dataset.tdel)S.tpl=S.tpls[0].id;save();renderTpl()}else{b.dataset.arm=Date.now();b.textContent='לחץ שוב למחיקה'}}});
+$('tplNew').addEventListener('click',()=>{const j=J();S.tpls.push({id:'t'+uid(),name:'תבנית חדשה',desc:'',seconds:j.seconds,shots:j.shots,complexity:j.complexity??1,voice:j.voice,clientType:j.clientType});save();renderTpl();
+ const ins=document.querySelectorAll('#tplList [data-tf="name"]');const l=ins[ins.length-1];l.focus();l.select()});
+
+// ---------- history ----------
+function docText(p){const by={};for(const e of p.entries)by[e.cat]=(by[e.cat]||0)+e.ms;const f=p.final||{};
+ return [`סיכום פרויקט: ${p.name}`,`נפתח ${dstr(p.created)}${p.finished?`, הסתיים ${dstr(p.finished)}`:''}`,`סה"כ: ${hms(projMs(p))} (${fmt(projMs(p)/3.6e6,1)} שעות)`,
+  `שוטים: ${f.shots??'?'} · אורך: ${f.seconds??'?'} שניות · קרדיטים: ${f.credits??'?'}`,f.shots?`שעות לשוט: ${fmt(projMs(p)/3.6e6/f.shots,2)}`:'','',
+  'לפי משימה:',...Object.entries(by).map(([k,ms])=>`- ${CATS[k]||k}: ${hms(ms)}`)].join('\n')}
+function renderHist(){const F=fit(fitPoints(S)),C=S.cal;
+ $('calBox').innerHTML=`<table><tr><th></th><th class="r">במחשבון</th><th class="r">לפי הנתונים</th></tr>
+  <tr><td>הקמה לסרטון (שעות)</td><td class="r n">${fmt(C.setup,2)}</td><td class="r n">${F?fmt(F.setup,2):'—'}</td></tr>
+  <tr><td>שעות לשוט</td><td class="r n">${fmt(C.perShot,2)}</td><td class="r n">${F?fmt(F.perShot,2):'—'}</td></tr>
+  <tr><td>קרדיטים לשוט</td><td class="r n">${fmt(C.cred,1)}</td><td class="r n">${F?fmt(F.cred,1):'—'}</td></tr>
+  <tr><td>סטייה (± שעות)</td><td class="r n">${fmt(C.rmse,2)}</td><td class="r n">${F?fmt(F.rmse,2):'—'}</td></tr></table>
+  <p class="lbl">מבוסס על ${F?F.n:0} פרויקטים עם מספר שוטים ידוע${F?`, התאמה R² ${fmt(F.r2,2)}`:''}.</p>
+  ${F&&F.setup<0?'<div class="warn">ההקמה יוצאת שלילית, כלומר הנתונים עוד לא עקביים. עדיף לא לעדכן.</div>':''}
+  <div class="row"><button type="button" id="calApply" ${F&&F.setup>=0&&F.n>C.n?'':'disabled'}>עדכן את המחשבון</button><span class="toast" id="tc"></span></div>`;
+ const fin=S.projects.filter(p=>p.status==='done'),card=(name,tag,rows,note,extra='')=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(name)}</b>${tag}</div><div class="lbl" style="margin-top:4px">${rows}</div>${note?`<div class="lbl">${esc(note)}</div>`:''}${extra}</div>`;
+ $('histList').innerHTML=fin.map(p=>{const h=projMs(p)/3.6e6,f=p.final||{};return card(p.name,'<span class="tag">תועד באפליקציה</span>',
+   `<span class="n">${fmt(h,1)}</span> שעות · ${f.shots??'?'} שוטים · ${f.seconds??'?'} שניות · ${ok(f.credits)?fmt(f.credits):'?'} קרדיטים${f.shots?` · <span class="n">${fmt(h/f.shots,2)}</span> שעות לשוט`:''}`,'',
+   `<div class="row" style="margin-top:8px"><button type="button" data-doc="${p.id}">העתק סיכום</button><button type="button" data-mail="${p.id}">שלח למייל</button><button type="button" data-reopen="${p.id}">פתח מחדש</button><span class="toast" id="th-${p.id}"></span></div>`)}).join('')+
+  REF.map(r=>card(r.name,r.status==='done'?'<span class="tag">הושלם</span>':'<span class="tag ab">לא הושלם</span>',
+   `${r.hours} שעות · ${r.shots??'?'} שוטים · ${r.seconds??'?'} שניות · ${fmt(r.credits)} קרדיטים${r.shots?` · ${fmt(r.hours/r.shots,2)} שעות לשוט`:''}`,r.note)).join('')}
+$('v-hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='calApply'){const F=fit(fitPoints(S));if(!F||F.setup<0)return;S.cal={setup:+F.setup.toFixed(2),perShot:+F.perShot.toFixed(3),cred:+F.cred.toFixed(1),rmse:+F.rmse.toFixed(2),n:F.n};save();renderHist();toast('tc','המחשבון עודכן');return}
+ const p=P(b.dataset.doc||b.dataset.mail||b.dataset.reopen);if(!p)return;
+ if(b.dataset.doc)copy(docText(p),'th-'+p.id);
+ if(b.dataset.mail){if(!S.myEmail){toast('th-'+p.id,'הגדר מייל בהגדרות');return}location.href=`mailto:${encodeURIComponent(S.myEmail)}?subject=${encodeURIComponent('סיכום פרויקט: '+p.name)}&body=${encodeURIComponent(docText(p))}`}
+ if(b.dataset.reopen){p.status='active';S.active=p.id;save();tab('trk')}});
+
+// ---------- settings ----------
+function renderSet(){document.querySelectorAll('#v-set [data-k]').forEach(el=>{if(document.activeElement===el)return;const v=getK(el.dataset.k);el.value=el.dataset.text?(v||''):(ok(v)?v:'')});
+ document.querySelectorAll('#vatSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.vatMode));
+ $('cvL').textContent=S.planMonth?`שווי קרדיט במנוי: ${(S.planYear/(S.planMonth*12)).toFixed(4)} ₪. מחיר הטעינה משמש רק כשסרטון אחד צורך יותר מחודש של קרדיטים.`:''}
+document.querySelectorAll('#v-set [data-k]').forEach(el=>el.addEventListener('input',()=>{setK(el.dataset.k,el.dataset.text?el.value.trim():val(el));save()}));
+$('vatSeg').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){S.vatMode=b.dataset.v;save();renderSet()}});
+const dump=()=>JSON.stringify(Object.assign({app:'ai-video-price-calc',version:VERSION},S));
+$('exp').addEventListener('click',()=>{$('json').value=dump();copy(dump(),'tj')});
+$('dl').addEventListener('click',()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download=`video-calc-backup-${new Date().toLocaleDateString('sv')}.json`;document.body.appendChild(a);a.click();a.remove()}catch(e){toast('tj','ההורדה חסומה, השתמש בהעתקה')}});
+$('shareB').addEventListener('click',()=>{const f=new File([dump()],'video-calc-backup.json',{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'גיבוי מחשבון וידאו'}).catch(()=>{});else copy(dump(),'tj')});
+function load(text){try{const o=JSON.parse(text);delete o.app;delete o.version;S=migrate(o);save();renderSet();toast('tj','שוחזר')}catch(e){toast('tj','גיבוי לא תקין')}}
+$('imp').addEventListener('click',()=>load($('json').value));
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>load(r.result);r.readAsText(f);e.target.value=''});
+$('reset').addEventListener('click',e=>{const b=e.target;if(b.dataset.arm&&Date.now()-b.dataset.arm<3000){const keep=S.projects;S=DEFAULTS();S.projects=keep;save();renderSet();toast('tj','ההגדרות אופסו, הפרויקטים נשמרו');b.textContent='איפוס הגדרות'}else{b.dataset.arm=Date.now();b.textContent='לחץ שוב לאיפוס'}});
+
 $('ver').textContent=VERSION;
-if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.endsWith('claudeusercontent.com'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-fill();render();
+let start='calc';try{start=localStorage.getItem(KEY+'-tab')||'calc'}catch(e){}
+tab(['calc','trk','tpl','hist','set'].includes(start)?start:'calc');
+if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
