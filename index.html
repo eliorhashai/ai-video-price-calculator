@@ -100,6 +100,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
    <label class="f" style="grid-column:1/-1">אורך הסרטון<div class="stp"><button type="button" data-sec="-1" aria-label="קצר יותר">−</button><select id="seconds" style="text-align:center"></select><button type="button" data-sec="1" aria-label="ארוך יותר">+</button></div></label>
    <label class="f" style="grid-column:1/-1">שוטים (מתעדכן לפי האורך)<div class="stp"><button type="button" data-st="shots" data-d="-1" aria-label="פחות">−</button><input type="number" id="shots" min="1" step="1" inputmode="numeric"><button type="button" data-st="shots" data-d="1" aria-label="יותר">+</button></div></label>
    <label class="f">כמה סרטונים<div class="stp"><button type="button" data-st="videos" data-d="-1" aria-label="פחות">−</button><input type="number" id="videos" min="1" step="1" inputmode="numeric"><button type="button" data-st="videos" data-d="1" aria-label="יותר">+</button></div></label>
+   <label class="f">מודל<select id="model"></select></label>
    <label class="f">קול<select id="voice"><option value="none">בלי קול</option><option value="ai">קריינות AI (ElevenLabs)</option><option value="clone">שיבוט קול הלקוח</option><option value="record">הקלטה אמיתית</option></select></label>
   </div>
   <label class="tog" id="sharedRow"><input type="checkbox" id="shared">אותן דמויות ולוקיישנים בכל הסרטונים</label>
@@ -159,7 +160,10 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
  <section><h2>Higgsfield</h2><div class="grid">
   <label class="f">מחיר מנוי לשנה (₪)<input type="number" data-k="planYear" min="0" step="100" inputmode="decimal"></label>
   <label class="f">קרדיטים בחודש<input type="number" data-k="planMonth" min="1" step="100" inputmode="decimal"></label>
-  <label class="f">מחיר קרדיט בטעינה (₪)<input type="number" data-k="topup" min="0" step="0.005" placeholder="לא הוגדר" inputmode="decimal"></label></div>
+  <label class="f">מחיר קרדיט בטעינה (₪)<input type="number" data-k="topup" min="0" step="0.005" placeholder="לא הוגדר" inputmode="decimal"></label>
+  <label class="f">מקדם קרדיטים (MAGI-2)<input type="number" data-k="cal.credK" min="0" step="0.1" inputmode="decimal"></label>
+  <label class="f">Seedance 2.5 יקר פי<input type="number" data-k="mx.seedance" min="0" step="0.5" inputmode="decimal"></label></div>
+  <p class="lbl" style="margin:8px 0 0">קרדיטים = שניות × אורך שוט ממוצע × מקדם × מודל. שוט ארוך עולה יותר לשנייה כי צריך יותר רינדורים. לפי הפרויקטים: המקדש 1.2, הכלב 1.5.</p>
   <p class="lbl" id="cvL" style="margin:8px 0 0"></p></section>
  <section><h2>קול</h2><div class="grid">
   <label class="f">ElevenLabs לחודש (₪)<input type="number" data-k="el.plan" min="0" step="5" inputmode="decimal"></label>
@@ -186,63 +190,67 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
 
 <script>
 /*CALC*/
-const VERSION='5.3.0',SCHEMA=9;
+const VERSION='5.4.0',SCHEMA=9;
 const ok=v=>typeof v==='number'&&isFinite(v);
 const z=v=>ok(v)?v:0;
 // Reference projects (sheet "Project hours, credits and models", Nov 5 - Dec 5 2026; shots from Elior)
 const REF=[
- {id:'dog',name:'הכלב התימני המצחיק',status:'done',seconds:15,shots:1,hours:3.4,credits:345.5,note:'ריל מצחיק, שוט אחד. MAGI-2.'},
- {id:'limoa',name:'פרסומת לימואה',status:'done',seconds:14,shots:6,hours:6.6,credits:472.58,note:'3 סשנים של בלוקאאוט בבלנדר, הרבה ניסיונות על פיזיקת מים. Seedance 2.5 + Kling 4.0.'},
- {id:'temple',name:'סרט המקדש',status:'done',seconds:45,shots:9,hours:12.7,credits:277.58,note:'ריאליסטי, 7 שוטים עם בלוקאאוט בבלנדר. MAGI-2.'},
+ {id:'dog',name:'הכלב התימני המצחיק',status:'done',seconds:15,shots:1,hours:3.4,credits:345.5,model:'magi',note:'ריל מצחיק, שוט אחד. MAGI-2.'},
+ {id:'limoa',name:'פרסומת לימואה',status:'done',seconds:14,shots:6,hours:6.6,credits:472.58,model:'seedance',note:'3 סשנים של בלוקאאוט בבלנדר, הרבה ניסיונות על פיזיקת מים. Seedance 2.5 + Kling 4.0.'},
+ {id:'temple',name:'סרט המקדש',status:'done',seconds:45,shots:9,hours:12.7,credits:277.58,model:'magi',note:'ריאליסטי, 7 שוטים עם בלוקאאוט בבלנדר. MAGI-2.'},
  {id:'savedate',name:'סייב דה דייט לחתונה',status:'done',seconds:50,shots:null,hours:6.6,credits:1340.25,note:'מספר השוטים לא ידוע, לכן לא בכיול.'},
  {id:'ww2',name:'סצנת תעלה, מלחמת העולם השנייה',status:'open',seconds:null,shots:null,hours:2.3,credits:139,note:'בעבודה.'},
  {id:'meteor',name:'אסטרואיד מעל עזריאלי',status:'dropped',seconds:null,shots:null,hours:1.7,credits:80,note:'הושהה בלי תוצר.'},
  {id:'telaviv',name:'תל אביב נטושה',status:'dropped',seconds:null,shots:null,hours:2.5,credits:136.5,note:'ננטש.'},
  {id:'orbit',name:'מסלול לעין',status:'dropped',seconds:null,shots:null,hours:1.4,credits:176,note:'הושהה בלי תוצר.'}];
 const TPLS=()=>[
- {id:'funny',name:'ריל מצחיק קצר',desc:'שוט אחד, כ־15 שניות. כמו הכלב.',seconds:15,shots:1,complexity:1,voice:'none',clientType:'private'},
- {id:'ad',name:'פרסומת מוצר',desc:'כ־6 שוטים, 15 שניות. כמו לימואה.',seconds:15,shots:6,complexity:1,voice:'none',clientType:'business'},
- {id:'story',name:'סרטון סיפור ריאליסטי',desc:'כ־9 שוטים, 45 שניות. כמו המקדש.',seconds:45,shots:9,complexity:1,voice:'ai',clientType:'private'},
- {id:'event',name:'סרטון אירוע (חתונה, בר מצווה)',desc:'כ־6 שוטים, 45 שניות, בקול של בני הזוג.',seconds:45,shots:6,complexity:1,voice:'clone',clientType:'private'}];
+ {id:'funny',name:'ריל מצחיק קצר',desc:'שוט אחד, כ־15 שניות. כמו הכלב.',seconds:15,shots:1,complexity:1,voice:'none',clientType:'private',model:'magi'},
+ {id:'ad',name:'פרסומת מוצר',desc:'כ־6 שוטים, 15 שניות. כמו לימואה.',seconds:15,shots:6,complexity:1,voice:'none',clientType:'business',model:'seedance'},
+ {id:'story',name:'סרטון סיפור ריאליסטי',desc:'כ־9 שוטים, 45 שניות. כמו המקדש.',seconds:45,shots:9,complexity:1,voice:'ai',clientType:'private',model:'magi'},
+ {id:'event',name:'סרטון אירוע (חתונה, בר מצווה)',desc:'כ־6 שוטים, 45 שניות, בקול של בני הזוג.',seconds:45,shots:6,complexity:1,voice:'clone',clientType:'private',model:'magi'}];
 const DEFAULTS=()=>({schema:SCHEMA,rates:{private:100,business:null,agency:null},buffer:20,risk:0,vatMode:'off',vatRate:18,hpm:160,
  planYear:2700,planMonth:3000,topup:null,el:{plan:20,chars:40000,cpm:1000,takes:1},voiceH:{align:null,clone:null},rec:{talent:null,studio:null,studioH:null,fixed:null},
- cal:{setup:1.65,perShot:1.11,cred:68.5,credSec:19.6,rmse:1.22,n:3},tpls:TPLS(),tpl:'ad',
- job:{clientType:'business',videos:1,shared:false,voice:'none',voiceShare:50,seconds:15,shots:6,complexity:1,revRounds:0,revHours:0},
+ cal:{setup:0.75,perShot:0.67,perSec:0.13,credK:1.4,rmse:1.22,n:3},mx:{magi:1,seedance:6},tpls:TPLS(),tpl:'ad',
+ job:{model:'magi',clientType:'business',videos:1,shared:false,voice:'none',voiceShare:50,seconds:15,shots:6,complexity:1,revRounds:0,revHours:0},
  projects:[],active:null,myEmail:''});
 // least squares: hours = setup + perShot * shots, over reference projects with known shots + finished tracked ones
-function fitPoints(S){return REF.filter(r=>r.status==='done'&&ok(r.shots)).map(r=>({name:r.name,shots:r.shots,h:r.hours,c:r.credits}))
- .concat(S.projects.filter(p=>p.status==='done'&&p.final&&ok(p.final.shots)&&p.final.shots>0&&projMs(p)>=18e5).map(p=>({name:p.name,shots:p.final.shots,h:projMs(p)/3.6e6,c:ok(p.final.credits)?p.final.credits:null})))}
+function fitPoints(S){return REF.filter(r=>r.status==='done'&&ok(r.shots)).map(r=>({name:r.name,shots:r.shots,sec:r.seconds,h:r.hours,c:r.credits}))
+ .concat(S.projects.filter(p=>p.status==='done'&&p.final&&ok(p.final.shots)&&p.final.shots>0&&projMs(p)>=18e5).map(p=>({name:p.name,shots:p.final.shots,sec:p.final.seconds,h:projMs(p)/3.6e6,c:ok(p.final.credits)?p.final.credits:null})))}
 // credits per finished second, over every delivered project with length + credits (incl. ones without a shot count)
 function credSecFit(S){const pts=REF.filter(r=>r.status==='done'&&ok(r.seconds)&&ok(r.credits)).map(r=>[r.seconds,r.credits])
  .concat(S.projects.filter(p=>p.status==='done'&&p.final&&ok(p.final.seconds)&&ok(p.final.credits)).map(p=>[p.final.seconds,p.final.credits]));
  const sec=pts.reduce((a,p)=>a+p[0],0);return sec?pts.reduce((a,p)=>a+p[1],0)/sec:null}
-const MAXGEN=30;const minShots=sec=>ok(sec)&&sec>0?Math.ceil(sec/MAXGEN):1;
-function fit(pts){const n=pts.length;if(n<2)return null;const mx=pts.reduce((a,p)=>a+p.shots,0)/n,my=pts.reduce((a,p)=>a+p.h,0)/n;
- let sxy=0,sxx=0,syy=0;for(const p of pts){sxy+=(p.shots-mx)*(p.h-my);sxx+=(p.shots-mx)**2;syy+=(p.h-my)**2}if(!sxx)return null;
- const perShot=sxy/sxx,setup=my-perShot*mx,cp=pts.filter(p=>ok(p.c));
- const rmse=Math.sqrt(pts.reduce((a,p)=>a+(p.h-setup-perShot*p.shots)**2,0)/n);
- return {setup,perShot,cred:cp.reduce((a,p)=>a+p.c,0)/Math.max(1,cp.reduce((a,p)=>a+p.shots,0)),rmse,r2:syy?sxy*sxy/(sxx*syy):1,n}}
+const MAXGEN=30;const MODELS={magi:'MAGI-2',seedance:'Seedance 2.5'};const minShots=sec=>ok(sec)&&sec>0?Math.ceil(sec/MAXGEN):1;
+function solve3(A,b){const M=A.map((r,i)=>r.concat(b[i]));for(let c=0;c<3;c++){let p=c;for(let r=c+1;r<3;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];
+ if(Math.abs(M[c][c])<1e-9)return null;for(let r=0;r<3;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<4;k++)M[r][k]-=f*M[c][k]}}return M.map((r,i)=>r[3]/r[i])}
+function fit(pts){pts=pts.filter(p=>ok(p.sec));const n=pts.length;if(n<3)return null;
+ const X=pts.map(p=>[1,p.shots,p.sec]),A=[0,1,2].map(i=>[0,1,2].map(j=>X.reduce((a,x)=>a+x[i]*x[j],0))),b=[0,1,2].map(i=>X.reduce((a,x,k)=>a+x[i]*pts[k].h,0));
+ const c=solve3(A,b);if(!c)return null;const [setup,perShot,perSec]=c,my=pts.reduce((a,p)=>a+p.h,0)/n;
+ const sse=pts.reduce((a,p)=>a+(p.h-setup-perShot*p.shots-perSec*p.sec)**2,0),sst=pts.reduce((a,p)=>a+(p.h-my)**2,0);
+ return {setup,perShot,perSec,rmse:n>3?Math.sqrt(sse/(n-3)):null,r2:sst?1-sse/sst:1,n}}
 const projMs=p=>(p.entries||[]).reduce((a,e)=>a+e.ms,0)+(p.running?Date.now()-p.running.start:0);
 const rateOf=(S,ct)=>ok(S.rates[ct])?S.rates[ct]:S.rates.private;
 // price of the job in the calculator; dh shifts hours per video (for the low/high range)
 function priceJob(S,J,dh=0){const C=S.cal,rate=rateOf(S,J.clientType),n=Math.max(1,z(J.videos)),cx=ok(J.complexity)?J.complexity:1;
  if(!ok(rate)||!ok(J.shots)||![C.setup,C.perShot].every(ok))return null;
- const shotH=J.shots*C.perShot*cx,revH=z(J.revRounds)*z(J.revHours),dMin=J.voice!=='none'?z(J.seconds)*Math.min(100,z(J.voiceShare))/100/60:0;
+ const L=ok(J.seconds)&&J.shots>0?J.seconds/J.shots:5,mx=ok(S.mx&&S.mx[J.model])?S.mx[J.model]:1;
+ const shotH=(J.shots*C.perShot+z(C.perSec)*z(J.seconds))*cx,revH=z(J.revRounds)*z(J.revHours),dMin=J.voice!=='none'?z(J.seconds)*Math.min(100,z(J.voiceShare))/100/60:0;
  let vH=dMin*z(S.voiceH.align),vCost=0,fixedH=0,fixed=0;
  if(J.voice==='ai'||J.voice==='clone')vCost=S.el.chars?dMin*z(S.el.cpm)*(ok(S.el.takes)?S.el.takes:1)*z(S.el.plan)/S.el.chars:0;
  if(J.voice==='clone')fixedH=z(S.voiceH.clone);
  if(J.voice==='record'){vCost=dMin*z(S.rec.talent)+dMin*z(S.rec.studioH)*z(S.rec.studio);fixed=z(S.rec.fixed)}
  const setupH=Math.max(0,C.setup),setups=J.shared?1:n;
  const perVideoH=Math.max(0.25,shotH+revH+vH+dh);
- const hours=perVideoH*n+setupH*setups+fixedH,credits=(ok(C.credSec)&&ok(J.seconds)?J.seconds*C.credSec:J.shots*z(C.cred))*cx*n;
+ const hours=perVideoH*n+setupH*setups+fixedH,credits=z(J.seconds)*z(C.credK)*L*mx*cx*n;
  const cv=S.planYear/(S.planMonth*12),creditCost=credits*(ok(S.topup)&&credits/n>S.planMonth?S.topup:cv);
  const labor=hours*rate,ext=vCost*n+fixed,pre=labor+creditCost+ext,buf=pre*z(S.buffer)/100,risk=pre*z(S.risk)/100,price=pre+buf+risk;
  const vat=S.vatMode==='on'?price*z(S.vatRate)/100:0,total=price+vat;
- return {n,rate,hours,perVideoH,setupH,setups,credits,creditCost,labor,ext,buf:buf+risk,vat,total,perVideo:total/n}}
+ return {n,L,mx,rate,hours,perVideoH,setupH,setups,credits,creditCost,labor,ext,buf:buf+risk,vat,total,perVideo:total/n}}
 function quoteRange(S,J){const mid=priceJob(S,J);if(!mid)return null;const e=Math.min(ok(S.cal.rmse)?S.cal.rmse:0,0.3*mid.hours/mid.n);
  return {mid,low:priceJob(S,J,-e),high:priceJob(S,J,e)}}
 function migrate(o){const d=DEFAULTS();if(!o||typeof o!=='object')return d;
- if((o.schema||1)>=9){const s=Object.assign(d,o);for(const k of ['rates','el','voiceH','rec','cal','job'])s[k]=Object.assign(DEFAULTS()[k],o[k]||{});
+ if((o.schema||1)>=9){const s=Object.assign(d,o);for(const k of ['rates','el','voiceH','rec','cal','job','mx'])s[k]=Object.assign(DEFAULTS()[k],o[k]||{});
+  if(!o.cal||!ok(o.cal.perSec))s.cal=DEFAULTS().cal;
   if(!Array.isArray(s.tpls)||!s.tpls.length)s.tpls=TPLS();if(!Array.isArray(s.projects))s.projects=[];return s}
  // from v1-v4: keep money settings and tracked projects
  const s=d;const g=(k,dst,obj=s)=>{if(ok(o[k]))obj[dst]=o[k]};
@@ -283,7 +291,7 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b
 // ---------- calculator ----------
 const J=()=>S.job;
 function applyTpl(id){const t=S.tpls.find(x=>x.id===id);if(!t)return;S.tpl=id;
- Object.assign(S.job,{spd:ok(t.seconds)&&t.shots>0?t.seconds/t.shots:null,seconds:t.seconds,shots:t.shots,complexity:t.complexity??1,voice:t.voice||'none',clientType:t.clientType||S.job.clientType});save();renderCalc()}
+ Object.assign(S.job,{model:t.model||S.job.model||'magi',spd:ok(t.seconds)&&t.shots>0?t.seconds/t.shots:null,seconds:t.seconds,shots:t.shots,complexity:t.complexity??1,voice:t.voice||'none',clientType:t.clientType||S.job.clientType});save();renderCalc()}
 function fillCalc(){const j=J();
  $('tplSel').innerHTML=S.tpls.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');$('tplSel').value=S.tpl;
  const t=S.tpls.find(x=>x.id===S.tpl);$('tplDesc').textContent=t?t.desc||'':'הגדרות ידניות';
@@ -291,7 +299,7 @@ function fillCalc(){const j=J();
  for(const k of ['videos','shots','complexity','voiceShare','revRounds','revHours']){const el=$(k);if(document.activeElement!==el)el.value=ok(j[k])?j[k]:''}
  const so=SECS.includes(j.seconds)||!ok(j.seconds)?SECS:SECS.concat(j.seconds).sort((a,b)=>a-b);
  $('seconds').innerHTML=so.map(x=>`<option value="${x}">${secTxt(x)}</option>`).join('');$('seconds').value=ok(j.seconds)?j.seconds:15;
- $('voice').value=j.voice;$('shared').checked=!!j.shared;$('sharedRow').hidden=z(j.videos)<2;$('voiceShare').disabled=j.voice==='none'}
+ $('model').innerHTML=Object.entries(MODELS).map(([k,v])=>`<option value="${k}">${v} (×${fmt(S.mx[k]??1,1)})</option>`).join('');$('model').value=j.model||'magi';$('voice').value=j.voice;$('shared').checked=!!j.shared;$('sharedRow').hidden=z(j.videos)<2;$('voiceShare').disabled=j.voice==='none'}
 function renderCalc(){fillCalc();const j=J(),R=quoteRange(S,j),v=vatLabel(),w=[];
  if(!R){$('resRange').textContent='לא הוגדר';$('quote').textContent='חסרים נתונים.';return}
  const m=R.mid,n=m.n;
@@ -306,11 +314,12 @@ function renderCalc(){fillCalc();const j=J(),R=quoteRange(S,j),v=vatLabel(),w=[]
  if(j.voice!=='none'&&!ok(S.voiceH.align))w.push('שעות סנכרון הקול לא הוגדרו בהגדרות, אז זמן הקול לא נספר.');
  if(j.voice==='clone'&&!ok(S.voiceH.clone))w.push('שעות שיבוט הקול לא הוגדרו בהגדרות.');
  if(j.voice==='record'&&!ok(S.rec.talent))w.push('עלות הקריין לא הוגדרה בהגדרות.');
+ if(m.L>15)w.push(`שוט ממוצע של ${fmt(m.L,0)} שניות. שוטים ארוכים נוטים להזיות ודורשים יותר רינדורים, וזה כבר בתוך המחיר.`);
  if(j.shots<minShots(j.seconds))w.push(`כל יצירה היא עד ${MAXGEN} שניות, אז ל־${secTxt(z(j.seconds))} צריך לפחות ${minShots(j.seconds)} שוטים.`);
  if(m.hours/S.hpm>12)w.push(`זה ${fmt(m.hours/S.hpm,1)} חודשי עבודה מלאים, יותר משנה.`);
  $('warns').innerHTML=w.map(t=>`<div class="warn">⚠ ${esc(t)}</div>`).join('');
  $('bd').innerHTML=[['תעריף',`${fmt(m.rate)} ₪ לשעה (${CT[j.clientType]})`],['הקמה (דמויות, לוקיישנים, סגנון)',`${fmt(m.setupH,1)} שעות × ${m.setups}`],
-  ['עבודה לסרטון',`${fmt(m.perVideoH,1)} שעות (${j.shots} שוטים × ${fmt(S.cal.perShot,2)})`],['קרדיטים',`${fmt(m.credits)} (${fmt(S.cal.credSec,1)} לשנייה סופית · ${fmt(m.creditCost)} ₪)`],
+  ['עבודה לסרטון',`${fmt(m.perVideoH,1)} שעות (${j.shots} שוטים × ${fmt(S.cal.perShot,2)} + ${z(j.seconds)} שנ' × ${fmt(S.cal.perSec,2)})`],['אורך שוט ממוצע',`${fmt(m.L,1)} שניות`],['קרדיטים',`${fmt(m.credits)} (${fmt(m.L,1)} שנ' לשוט × ${fmt(S.cal.credK,2)} × ${fmt(m.mx,1)} למודל · ${fmt(m.creditCost)} ₪)`],
   ['טווח',`± ${fmt(Math.min(S.cal.rmse,0.3*m.hours/n),1)} שעות לסרטון (הסטייה בפרויקטים שלך, עד 30%)`]].map(([a,b])=>`<tr><td>${a}</td><td class="r">${b}</td></tr>`).join('');
  $('quote').textContent=quote(R)}
 function quote(R){const v=vatLabel(),m=R.mid,t=S.tpls.find(x=>x.id===S.tpl),kind=t?t.name:'סרטון כזה';
@@ -332,6 +341,7 @@ for(const k of ['videos','shots','complexity','voiceShare','revRounds','revHours
  j[k]=v;if(k==='shots'&&ok(v)&&v>0&&ok(j.seconds))j.spd=j.seconds/v;save();renderCalc()});
 document.querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.st,j=J();j[k]=Math.max(1,z(j[k])+Number(b.dataset.d));if(k==='shots'&&ok(j.seconds))j.spd=j.seconds/j.shots;save();renderCalc()}));
 $('voice').addEventListener('change',e=>{J().voice=e.target.value;save();renderCalc()});
+$('model').addEventListener('change',e=>{J().model=e.target.value;save();renderCalc()});
 $('shared').addEventListener('change',e=>{J().shared=e.target.checked;save();renderCalc()});
 $('copyQ').addEventListener('click',()=>copy($('quote').textContent,'tq'));
 
@@ -383,6 +393,7 @@ function renderTpl(){$('tplList').innerHTML=S.tpls.map(t=>`<details class="card 
  <label class="f">אורך (שניות)<input type="number" data-tf="seconds" min="1" value="${t.seconds??''}" inputmode="numeric"></label>
  <label class="f">מורכבות<input type="number" data-tf="complexity" min="0.1" step="0.1" value="${t.complexity??1}" inputmode="decimal"></label>
  <label class="f">קול<select data-tf="voice">${[['none','בלי'],['ai','AI'],['clone','שיבוט'],['record','הקלטה']].map(([k,v])=>`<option value="${k}" ${t.voice===k?'selected':''}>${v}</option>`).join('')}</select></label>
+ <label class="f">מודל<select data-tf="model">${Object.entries(MODELS).map(([k,v])=>`<option value="${k}" ${(t.model||'magi')===k?'selected':''}>${v}</option>`).join('')}</select></label>
  <label class="f">לקוח<select data-tf="clientType">${Object.entries(CT).map(([k,v])=>`<option value="${k}" ${t.clientType===k?'selected':''}>${v}</option>`).join('')}</select></label></div>
  <div class="row" style="margin-top:8px"><button type="button" data-use="${esc(t.id)}">פתח במחשבון</button><button type="button" class="dng" data-tdel="${esc(t.id)}">מחק</button></div></details>`).join('')}
 $('tplList').addEventListener('input',e=>{const f=e.target.dataset.tf;if(!f)return;const t=S.tpls.find(x=>x.id===e.target.closest('[data-tid]').dataset.tid);
@@ -402,11 +413,11 @@ function renderHist(){const F=fit(fitPoints(S)),C=S.cal;
  $('calBox').innerHTML=`<table><tr><th></th><th class="r">במחשבון</th><th class="r">לפי הנתונים</th></tr>
   <tr><td>הקמה לסרטון (שעות)</td><td class="r n">${fmt(C.setup,2)}</td><td class="r n">${F?fmt(F.setup,2):'—'}</td></tr>
   <tr><td>שעות לשוט</td><td class="r n">${fmt(C.perShot,2)}</td><td class="r n">${F?fmt(F.perShot,2):'—'}</td></tr>
-  <tr><td>קרדיטים לשנייה סופית</td><td class="r n">${fmt(C.credSec,1)}</td><td class="r n">${ok(credSecFit(S))?fmt(credSecFit(S),1):'—'}</td></tr>
-  <tr><td>סטייה (± שעות)</td><td class="r n">${fmt(C.rmse,2)}</td><td class="r n">${F?fmt(F.rmse,2):'—'}</td></tr></table>
-  <p class="lbl">מבוסס על ${F?F.n:0} פרויקטים עם מספר שוטים ידוע${F?`, התאמה R² ${fmt(F.r2,2)}`:''}.</p>
+  <tr><td>שעות לשנייה סופית</td><td class="r n">${fmt(C.perSec,3)}</td><td class="r n">${F?fmt(F.perSec,3):'—'}</td></tr>
+  <tr><td>סטייה (± שעות)</td><td class="r n">${fmt(C.rmse,2)}</td><td class="r n">${F&&ok(F.rmse)?fmt(F.rmse,2):'—'}</td></tr></table>
+  <p class="lbl">מבוסס על ${F?F.n:0} פרויקטים עם שוטים ואורך ידועים. עם 3 פרויקטים הנוסחה עוברת בדיוק דרכם, כך שעוד אין בדיקה אמיתית. כל פרויקט שתסיים במעקב משפר אותה.</p>
   ${F&&F.setup<0?'<div class="warn">ההקמה יוצאת שלילית, כלומר הנתונים עוד לא עקביים. עדיף לא לעדכן.</div>':''}
-  <div class="row"><button type="button" id="calApply" ${F&&F.setup>=0&&F.n>C.n?'':'disabled'}>עדכן את המחשבון</button><span class="toast" id="tc"></span></div>`;
+  <div class="row"><button type="button" id="calApply" ${F&&F.setup>=0&&F.perShot>=0&&F.perSec>=0&&F.n>C.n?'':'disabled'}>עדכן את המחשבון</button><span class="toast" id="tc"></span></div>`;
  const fin=S.projects.filter(p=>p.status==='done'),card=(name,tag,rows,note,extra='')=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(name)}</b>${tag}</div><div class="lbl" style="margin-top:4px">${rows}</div>${note?`<div class="lbl">${esc(note)}</div>`:''}${extra}</div>`;
  $('histList').innerHTML=fin.map(p=>{const h=projMs(p)/3.6e6,f=p.final||{};return card(p.name,'<span class="tag">תועד באפליקציה</span>',
    `<span class="n">${fmt(h,1)}</span> שעות · ${f.shots??'?'} שוטים · ${f.seconds??'?'} שניות · ${ok(f.credits)?fmt(f.credits):'?'} קרדיטים${f.shots?` · <span class="n">${fmt(h/f.shots,2)}</span> שעות לשוט`:''}`,'',
@@ -414,7 +425,7 @@ function renderHist(){const F=fit(fitPoints(S)),C=S.cal;
   REF.map(r=>card(r.name,r.status==='done'?'<span class="tag">הושלם</span>':'<span class="tag ab">לא הושלם</span>',
    `${r.hours} שעות · ${r.shots??'?'} שוטים · ${r.seconds??'?'} שניות · ${fmt(r.credits)} קרדיטים${r.shots?` · ${fmt(r.hours/r.shots,2)} שעות לשוט`:''}`,r.note)).join('')}
 $('v-hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.id==='calApply'){const F=fit(fitPoints(S));if(!F||F.setup<0)return;S.cal={setup:+F.setup.toFixed(2),perShot:+F.perShot.toFixed(3),cred:+F.cred.toFixed(1),credSec:ok(credSecFit(S))?+credSecFit(S).toFixed(1):S.cal.credSec,rmse:+F.rmse.toFixed(2),n:F.n};save();renderHist();toast('tc','המחשבון עודכן');return}
+ if(b.id==='calApply'){const F=fit(fitPoints(S));if(!F||F.setup<0||F.perShot<0||F.perSec<0)return;S.cal=Object.assign({},S.cal,{setup:+F.setup.toFixed(2),perShot:+F.perShot.toFixed(3),perSec:+F.perSec.toFixed(3),rmse:ok(F.rmse)?+F.rmse.toFixed(2):S.cal.rmse,n:F.n});save();renderHist();toast('tc','המחשבון עודכן');return}
  const p=P(b.dataset.doc||b.dataset.mail||b.dataset.reopen);if(!p)return;
  if(b.dataset.doc)copy(docText(p),'th-'+p.id);
  if(b.dataset.mail){if(!S.myEmail){toast('th-'+p.id,'הגדר מייל בהגדרות');return}location.href=`mailto:${encodeURIComponent(S.myEmail)}?subject=${encodeURIComponent('סיכום פרויקט: '+p.name)}&body=${encodeURIComponent(docText(p))}`}
