@@ -64,10 +64,10 @@ details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .timer{font-size:clamp(40px,12vw,64px);font-weight:800;color:var(--teal);line-height:1}
 .tag{font-size:12px;border-radius:6px;padding:1px 7px;background:var(--line)}.tag.ab{background:light-dark(#fbd3db,#4a1626);color:var(--claret)}
 .toast{color:var(--teal);font-size:14px;font-weight:600}
-nav#tabs{position:sticky;top:0;display:flex;background:var(--ink);padding:calc(6px + env(safe-area-inset-top)) 6px 6px;gap:4px;z-index:9}
-nav#tabs button{flex:1;background:transparent;border:0;color:var(--bg);font-size:13px;padding:6px 2px;min-height:52px;opacity:.75}
-nav#tabs button.on{opacity:1;background:color-mix(in srgb,var(--bg) 18%,transparent)}
-@media(min-width:900px){nav#tabs{max-width:760px;margin:8px auto 0;border-radius:12px}}
+nav#tabs{position:sticky;top:0;display:flex;background:var(--card);border-bottom:1px solid var(--line);padding:calc(6px + env(safe-area-inset-top)) 6px 6px;gap:4px;z-index:9}
+nav#tabs button{flex:1;background:transparent;border:1px solid transparent;color:var(--mute);font-size:13px;padding:6px 2px;min-height:52px}
+nav#tabs button.on{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+@media(min-width:900px){nav#tabs{max-width:760px;margin:8px auto 0;border-radius:12px;border:1px solid var(--line)}}
 #priceBar{position:sticky;top:var(--navh,64px);z-index:5;padding:10px 16px;box-shadow:0 6px 14px -8px rgb(0 0 0/.35)}
 #priceBar .big{font-size:clamp(30px,8vw,44px)}
 .tpl>summary{justify-content:space-between;gap:8px}.tpl>summary .lbl{font-weight:400}
@@ -190,7 +190,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
 
 <script>
 /*CALC*/
-const VERSION='5.4.0',SCHEMA=9;
+const VERSION='5.4.1',SCHEMA=9;
 const ok=v=>typeof v==='number'&&isFinite(v);
 const z=v=>ok(v)?v:0;
 // Reference projects (sheet "Project hours, credits and models", Nov 5 - Dec 5 2026; shots from Elior)
