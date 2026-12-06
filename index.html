@@ -186,7 +186,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
 
 <script>
 /*CALC*/
-const VERSION='5.1.0',SCHEMA=9;
+const VERSION='5.2.0',SCHEMA=9;
 const ok=v=>typeof v==='number'&&isFinite(v);
 const z=v=>ok(v)?v:0;
 // Reference projects (sheet "Project hours, credits and models", Nov 5 - Dec 5 2026; shots from Elior)
@@ -278,7 +278,7 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b
 // ---------- calculator ----------
 const J=()=>S.job;
 function applyTpl(id){const t=S.tpls.find(x=>x.id===id);if(!t)return;S.tpl=id;
- Object.assign(S.job,{seconds:t.seconds,shots:t.shots,complexity:t.complexity??1,voice:t.voice||'none',clientType:t.clientType||S.job.clientType});save();renderCalc()}
+ Object.assign(S.job,{spd:ok(t.seconds)&&t.shots>0?t.seconds/t.shots:null,seconds:t.seconds,shots:t.shots,complexity:t.complexity??1,voice:t.voice||'none',clientType:t.clientType||S.job.clientType});save();renderCalc()}
 function fillCalc(){const j=J();
  $('tplSel').innerHTML=S.tpls.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');$('tplSel').value=S.tpl;
  const t=S.tpls.find(x=>x.id===S.tpl);$('tplDesc').textContent=t?t.desc||'':'הגדרות ידניות';
@@ -290,7 +290,7 @@ function renderCalc(){fillCalc();const j=J(),R=quoteRange(S,j),v=vatLabel(),w=[]
  const m=R.mid,n=m.n;
  $('resL').textContent=`מחיר לסרטון${v}`;
  $('resRange').textContent=`${fmt(r50(R.low.perVideo))}–${fmt(r50(R.high.perVideo))} ₪`;
- $('resMid').textContent=`הערכה: ${fmt(r10(m.perVideo))} ₪ · ${fmt(m.hours/n,1)} שעות לסרטון${n>1&&j.shared?' (כולל חלק מההקמה המשותפת)':''}`;
+ $('resMid').textContent=`${j.shots} שוטים · ${j.seconds??'?'} שנ' · הערכה ${fmt(r10(m.perVideo))} ₪ · ${fmt(m.hours/n,1)} שעות${n>1&&j.shared?' (כולל חלק מההקמה המשותפת)':''}`;
  $('resTotal').innerHTML=n>1?`<div style="margin-top:4px;font-weight:700">כל ${n} הסרטונים: <span class="n">${fmt(r50(R.low.total))}–${fmt(r50(R.high.total))} ₪</span> <span class="lbl" style="font-weight:400">· ${fmt(m.hours,0)} שעות</span></div>`:'';
  const parts=[['עבודה',m.labor,'--l'],['קרדיטים',m.creditCost,'--c'],['קול',m.ext,'--x'],['באפר',m.buf,'--b'],['מע"מ',m.vat,'--v']].filter(p=>p[1]>0);
  $('split').innerHTML=parts.map(p=>`<i style="width:${p[1]/m.total*100}%;background:var(${p[2]})"></i>`).join('');
@@ -312,8 +312,11 @@ function quote(R){const v=vatLabel(),m=R.mid,t=S.tpls.find(x=>x.id===S.tpl),kind
 $('tplSel').addEventListener('change',e=>applyTpl(e.target.value));
 const setNavH=()=>document.documentElement.style.setProperty('--navh',$('tabs').getBoundingClientRect().height+'px');setNavH();addEventListener('resize',setNavH);
 $('cSeg').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){J().clientType=b.dataset.c;save();renderCalc()}});
-for(const k of ['videos','seconds','shots','complexity','voiceShare','revRounds','revHours'])$(k).addEventListener('input',e=>{J()[k]=val(e.target);save();renderCalc()});
-document.querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.st;J()[k]=Math.max(1,z(J()[k])+Number(b.dataset.d));save();renderCalc()}));
+const spd=()=>{const j=J();return ok(j.spd)&&j.spd>0?j.spd:(ok(j.seconds)&&j.shots>0?j.seconds/j.shots:5)};
+for(const k of ['videos','seconds','shots','complexity','voiceShare','revRounds','revHours'])$(k).addEventListener('input',e=>{const j=J(),v=val(e.target);
+ if(k==='seconds'&&ok(v)&&v>0){j.spd=spd();j.shots=Math.max(1,Math.round(v/j.spd))}
+ j[k]=v;if(k==='shots'&&ok(v)&&v>0&&ok(j.seconds))j.spd=j.seconds/v;save();renderCalc()});
+document.querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.st,j=J();j[k]=Math.max(1,z(j[k])+Number(b.dataset.d));if(k==='shots'&&ok(j.seconds))j.spd=j.seconds/j.shots;save();renderCalc()}));
 $('voice').addEventListener('change',e=>{J().voice=e.target.value;save();renderCalc()});
 $('shared').addEventListener('change',e=>{J().shared=e.target.checked;save();renderCalc()});
 $('copyQ').addEventListener('click',()=>copy($('quote').textContent,'tq'));
