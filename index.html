@@ -21,8 +21,8 @@ LAYOUT: one column, tab bar at the bottom on phones and at the top on wide scree
 --claret:light-dark(#990f3d,#ff7d9f);--field:light-dark(#fff,#1c1512);--l:#0d7680;--c:#e0a458;--x:#5b8c3a;--b:#b07aa1;--v:#990f3d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,"Noto Sans Hebrew",sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-header{padding:calc(14px + env(safe-area-inset-top)) max(4vw,14px) 4px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,"Noto Sans Hebrew",sans-serif;overflow-x:clip}
+header{padding:14px max(4vw,14px) 4px}
 h1{font-size:clamp(22px,4vw,30px);line-height:1.1;margin:0;font-weight:800}
 .view{display:grid;gap:14px;padding:10px max(4vw,14px) 20px;max-width:760px;margin:auto}
 .view[hidden]{display:none}
@@ -64,10 +64,14 @@ details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .timer{font-size:clamp(40px,12vw,64px);font-weight:800;color:var(--teal);line-height:1}
 .tag{font-size:12px;border-radius:6px;padding:1px 7px;background:var(--line)}.tag.ab{background:light-dark(#fbd3db,#4a1626);color:var(--claret)}
 .toast{color:var(--teal);font-size:14px;font-weight:600}
-nav#tabs{position:fixed;inset:auto 0 0 0;display:flex;background:var(--ink);padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:4px;z-index:9}
+nav#tabs{position:sticky;top:0;display:flex;background:var(--ink);padding:calc(6px + env(safe-area-inset-top)) 6px 6px;gap:4px;z-index:9}
 nav#tabs button{flex:1;background:transparent;border:0;color:var(--bg);font-size:13px;padding:6px 2px;min-height:52px;opacity:.75}
 nav#tabs button.on{opacity:1;background:color-mix(in srgb,var(--bg) 18%,transparent)}
-@media(min-width:900px){nav#tabs{position:static;max-width:760px;margin:8px auto 0;border-radius:12px}body{padding-bottom:20px}}
+@media(min-width:900px){nav#tabs{max-width:760px;margin:8px auto 0;border-radius:12px}}
+#priceBar{position:sticky;top:var(--navh,64px);z-index:5;padding:10px 16px;box-shadow:0 6px 14px -8px rgb(0 0 0/.35)}
+#priceBar .big{font-size:clamp(30px,8vw,44px)}
+.tpl>summary{justify-content:space-between;gap:8px}.tpl>summary .lbl{font-weight:400}
+.tpl[open]>summary{margin-bottom:8px}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
 @media(prefers-reduced-motion:no-preference){.split i{transition:width .3s}}
 </style>
@@ -80,19 +84,14 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
 <main class="view" id="v-calc">
  <section>
   <h2>איזה סרטון?</h2>
-  <div class="chips" id="tplChips"></div>
+  <select id="tplSel" aria-label="סוג סרטון"></select>
   <p class="lbl" id="tplDesc" style="margin:6px 0 0"></p>
  </section>
- <section aria-live="polite">
+ <section id="priceBar" aria-live="polite">
   <div class="lbl" id="resL">מחיר לסרטון</div>
   <div class="big n" id="resRange">—</div>
   <div class="lbl" id="resMid"></div>
-  <div id="resTotal" style="margin-top:8px"></div>
-  <div class="split" id="split" aria-hidden="true"></div><div class="legend" id="legend"></div>
-  <div id="warns"></div>
-  <h3>הודעה ללקוח</h3>
-  <pre class="q" id="quote"></pre>
-  <div class="row"><button class="pri" type="button" id="copyQ">העתק הודעה</button><span class="toast" id="tq"></span></div>
+  <div id="resTotal"></div>
  </section>
  <section>
   <h2>פרטים</h2>
@@ -113,6 +112,13 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
    </div>
    <table id="bd" style="margin-top:10px"></table>
   </details>
+ </section>
+ <section>
+  <div class="split" id="split" aria-hidden="true" style="margin-top:0"></div><div class="legend" id="legend"></div>
+  <div id="warns"></div>
+  <h3>הודעה ללקוח</h3>
+  <pre class="q" id="quote"></pre>
+  <div class="row"><button class="pri" type="button" id="copyQ">העתק הודעה</button><span class="toast" id="tq"></span></div>
  </section>
 </main>
 
@@ -180,7 +186,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
 
 <script>
 /*CALC*/
-const VERSION='5.0.0',SCHEMA=9;
+const VERSION='5.1.0',SCHEMA=9;
 const ok=v=>typeof v==='number'&&isFinite(v);
 const z=v=>ok(v)?v:0;
 // Reference projects (sheet "Project hours, credits and models", Nov 5 - Dec 5 2026; shots from Elior)
@@ -274,7 +280,7 @@ const J=()=>S.job;
 function applyTpl(id){const t=S.tpls.find(x=>x.id===id);if(!t)return;S.tpl=id;
  Object.assign(S.job,{seconds:t.seconds,shots:t.shots,complexity:t.complexity??1,voice:t.voice||'none',clientType:t.clientType||S.job.clientType});save();renderCalc()}
 function fillCalc(){const j=J();
- $('tplChips').innerHTML=S.tpls.map(t=>`<button type="button" data-tp="${esc(t.id)}" class="${t.id===S.tpl?'on':''}">${esc(t.name)}</button>`).join('');
+ $('tplSel').innerHTML=S.tpls.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');$('tplSel').value=S.tpl;
  const t=S.tpls.find(x=>x.id===S.tpl);$('tplDesc').textContent=t?t.desc||'':'הגדרות ידניות';
  document.querySelectorAll('#cSeg button').forEach(b=>b.classList.toggle('on',b.dataset.c===j.clientType));
  for(const k of ['videos','seconds','shots','complexity','voiceShare','revRounds','revHours']){const el=$(k);if(document.activeElement!==el)el.value=ok(j[k])?j[k]:''}
@@ -285,7 +291,7 @@ function renderCalc(){fillCalc();const j=J(),R=quoteRange(S,j),v=vatLabel(),w=[]
  $('resL').textContent=`מחיר לסרטון${v}`;
  $('resRange').textContent=`${fmt(r50(R.low.perVideo))}–${fmt(r50(R.high.perVideo))} ₪`;
  $('resMid').textContent=`הערכה: ${fmt(r10(m.perVideo))} ₪ · ${fmt(m.hours/n,1)} שעות לסרטון${n>1&&j.shared?' (כולל חלק מההקמה המשותפת)':''}`;
- $('resTotal').innerHTML=n>1?`<div class="card"><span class="lbl">כל ${n} הסרטונים</span><div class="n" style="font-size:24px;font-weight:800">${fmt(r50(R.low.total))}–${fmt(r50(R.high.total))} ₪</div><span class="lbl">${fmt(m.hours,0)} שעות · ${fmt(m.hours/S.hpm,1)} חודשי עבודה מלאים</span></div>`:'';
+ $('resTotal').innerHTML=n>1?`<div style="margin-top:4px;font-weight:700">כל ${n} הסרטונים: <span class="n">${fmt(r50(R.low.total))}–${fmt(r50(R.high.total))} ₪</span> <span class="lbl" style="font-weight:400">· ${fmt(m.hours,0)} שעות</span></div>`:'';
  const parts=[['עבודה',m.labor,'--l'],['קרדיטים',m.creditCost,'--c'],['קול',m.ext,'--x'],['באפר',m.buf,'--b'],['מע"מ',m.vat,'--v']].filter(p=>p[1]>0);
  $('split').innerHTML=parts.map(p=>`<i style="width:${p[1]/m.total*100}%;background:var(${p[2]})"></i>`).join('');
  $('legend').innerHTML=parts.map(p=>`<span><span class="dot" style="background:var(${p[2]})"></span>${p[0]} ${fmt(p[1]/m.total*100)}%</span>`).join('');
@@ -303,7 +309,8 @@ function quote(R){const v=vatLabel(),m=R.mid,t=S.tpls.find(x=>x.id===S.tpl),kind
  const lines=[`היי, תודה על הפנייה!`,`${kind} עולה בדרך כלל בין ${fmt(r50(R.low.perVideo))} ל־${fmt(r50(R.high.perVideo))} ₪ לסרטון${v}.`];
  if(m.n>1)lines.push(`ל־${m.n} סרטונים מדובר בסביבות ${fmt(r50(R.low.total))}–${fmt(r50(R.high.total))} ₪${v}.`);
  lines.push('המחיר המדויק תלוי באורך, במספר הסצנות, בדמויות ובקול.','אם מתאים לך, נקבע שיחה קצרה ואחריה אשלח הצעה מסודרת.');return lines.join('\n')}
-$('tplChips').addEventListener('click',e=>{const b=e.target.closest('[data-tp]');if(b)applyTpl(b.dataset.tp)});
+$('tplSel').addEventListener('change',e=>applyTpl(e.target.value));
+const setNavH=()=>document.documentElement.style.setProperty('--navh',$('tabs').getBoundingClientRect().height+'px');setNavH();addEventListener('resize',setNavH);
 $('cSeg').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){J().clientType=b.dataset.c;save();renderCalc()}});
 for(const k of ['videos','seconds','shots','complexity','voiceShare','revRounds','revHours'])$(k).addEventListener('input',e=>{J()[k]=val(e.target);save();renderCalc()});
 document.querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.st;J()[k]=Math.max(1,z(J()[k])+Number(b.dataset.d));save();renderCalc()}));
@@ -351,7 +358,8 @@ setInterval(()=>{if($('v-trk').hidden)return;const p=P(S.active);if(!p||!p.runni
  const q=s=>document.querySelector(`[data-live="${s}"]`);q('cur').textContent=hms(Date.now()-p.running.start);q('tot').textContent=hms(projMs(p));const c=q('c-'+p.running.cat);if(c)c.textContent=hms(catMs(p,p.running.cat))},1000);
 
 // ---------- templates ----------
-function renderTpl(){$('tplList').innerHTML=S.tpls.map(t=>`<div class="card" data-tid="${esc(t.id)}"><div class="grid">
+let openTpl=null;
+function renderTpl(){$('tplList').innerHTML=S.tpls.map(t=>`<details class="card tpl" data-tid="${esc(t.id)}" ${t.id===openTpl?'open':''}><summary><span>${esc(t.name)}</span><span class="lbl">${t.shots??'?'} שוטים · ${t.seconds??'?'} שנ'</span></summary><div class="grid">
  <label class="f" style="grid-column:1/-1">שם<input type="text" data-tf="name" value="${esc(t.name)}"></label>
  <label class="f" style="grid-column:1/-1">תיאור<input type="text" data-tf="desc" value="${esc(t.desc||'')}"></label>
  <label class="f">שוטים<input type="number" data-tf="shots" min="1" value="${t.shots??''}" inputmode="numeric"></label>
@@ -359,13 +367,13 @@ function renderTpl(){$('tplList').innerHTML=S.tpls.map(t=>`<div class="card" dat
  <label class="f">מורכבות<input type="number" data-tf="complexity" min="0.1" step="0.1" value="${t.complexity??1}" inputmode="decimal"></label>
  <label class="f">קול<select data-tf="voice">${[['none','בלי'],['ai','AI'],['clone','שיבוט'],['record','הקלטה']].map(([k,v])=>`<option value="${k}" ${t.voice===k?'selected':''}>${v}</option>`).join('')}</select></label>
  <label class="f">לקוח<select data-tf="clientType">${Object.entries(CT).map(([k,v])=>`<option value="${k}" ${t.clientType===k?'selected':''}>${v}</option>`).join('')}</select></label></div>
- <div class="row" style="margin-top:8px"><button type="button" data-use="${esc(t.id)}">פתח במחשבון</button><button type="button" class="dng" data-tdel="${esc(t.id)}">מחק</button></div></div>`).join('')}
+ <div class="row" style="margin-top:8px"><button type="button" data-use="${esc(t.id)}">פתח במחשבון</button><button type="button" class="dng" data-tdel="${esc(t.id)}">מחק</button></div></details>`).join('')}
 $('tplList').addEventListener('input',e=>{const f=e.target.dataset.tf;if(!f)return;const t=S.tpls.find(x=>x.id===e.target.closest('[data-tid]').dataset.tid);
  t[f]=e.target.type==='number'?val(e.target):e.target.value;save()});
 $('tplList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.use){applyTpl(b.dataset.use);tab('calc')}
  if(b.dataset.tdel){if(S.tpls.length<2)return;if(b.dataset.arm&&Date.now()-b.dataset.arm<3000){S.tpls=S.tpls.filter(t=>t.id!==b.dataset.tdel);if(S.tpl===b.dataset.tdel)S.tpl=S.tpls[0].id;save();renderTpl()}else{b.dataset.arm=Date.now();b.textContent='לחץ שוב למחיקה'}}});
-$('tplNew').addEventListener('click',()=>{const j=J();S.tpls.push({id:'t'+uid(),name:'תבנית חדשה',desc:'',seconds:j.seconds,shots:j.shots,complexity:j.complexity??1,voice:j.voice,clientType:j.clientType});save();renderTpl();
+$('tplNew').addEventListener('click',()=>{const j=J();const nid='t'+uid();openTpl=nid;S.tpls.push({id:nid,name:'תבנית חדשה',desc:'',seconds:j.seconds,shots:j.shots,complexity:j.complexity??1,voice:j.voice,clientType:j.clientType});save();renderTpl();
  const ins=document.querySelectorAll('#tplList [data-tf="name"]');const l=ins[ins.length-1];l.focus();l.select()});
 
 // ---------- history ----------
