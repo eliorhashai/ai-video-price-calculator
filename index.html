@@ -162,7 +162,8 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
   <label class="f">קרדיטים בחודש<input type="number" data-k="planMonth" min="1" step="100" inputmode="decimal"></label>
   <label class="f">מחיר קרדיט בטעינה (₪)<input type="number" data-k="topup" min="0" step="0.005" placeholder="לא הוגדר" inputmode="decimal"></label>
   <label class="f">מקדם קרדיטים (MAGI-2)<input type="number" data-k="cal.credK" min="0" step="0.1" inputmode="decimal"></label>
-  <label class="f">Seedance 2.5 יקר פי<input type="number" data-k="mx.seedance" min="0" step="0.5" inputmode="decimal"></label></div>
+  <label class="f">Seedance 2.5 יקר פי<input type="number" data-k="mx.seedance" min="0" step="0.5" inputmode="decimal"></label>
+  <label class="f">Happy-WAN יקר פי<input type="number" data-k="mx.happywan" min="0" step="0.1" inputmode="decimal"></label></div>
   <p class="lbl" style="margin:8px 0 0">קרדיטים = שניות × אורך שוט ממוצע × מקדם × מודל. שוט ארוך עולה יותר לשנייה כי צריך יותר רינדורים. לפי הפרויקטים: המקדש 1.2, הכלב 1.5.</p>
   <p class="lbl" id="cvL" style="margin:8px 0 0"></p></section>
  <section><h2>קול</h2><div class="grid">
@@ -190,7 +191,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
 
 <script>
 /*CALC*/
-const VERSION='5.4.1',SCHEMA=9;
+const VERSION='5.5.0',SCHEMA=9;
 const ok=v=>typeof v==='number'&&isFinite(v);
 const z=v=>ok(v)?v:0;
 // Reference projects (sheet "Project hours, credits and models", Nov 5 - Dec 5 2026; shots from Elior)
@@ -198,6 +199,7 @@ const REF=[
  {id:'dog',name:'הכלב התימני המצחיק',status:'done',seconds:15,shots:1,hours:3.4,credits:345.5,model:'magi',note:'ריל מצחיק, שוט אחד. MAGI-2.'},
  {id:'limoa',name:'פרסומת לימואה',status:'done',seconds:14,shots:6,hours:6.6,credits:472.58,model:'seedance',note:'3 סשנים של בלוקאאוט בבלנדר, הרבה ניסיונות על פיזיקת מים. Seedance 2.5 + Kling 4.0.'},
  {id:'temple',name:'סרט המקדש',status:'done',seconds:45,shots:9,hours:12.7,credits:277.58,model:'magi',note:'ריאליסטי, 7 שוטים עם בלוקאאוט בבלנדר. MAGI-2.'},
+ {id:'arsim',name:'פתיח סדרה ערסים',status:'done',seconds:46,shots:8,hours:7.63,credits:456.65,note:'תועד במעקב, 8.12. תסריט 1:08, נכסים 2:08, יצירת וידאו 1:27, עריכה וסאונד 2:55.'},
  {id:'savedate',name:'סייב דה דייט לחתונה',status:'done',seconds:50,shots:null,hours:6.6,credits:1340.25,note:'מספר השוטים לא ידוע, לכן לא בכיול.'},
  {id:'ww2',name:'סצנת תעלה, מלחמת העולם השנייה',status:'open',seconds:null,shots:null,hours:2.3,credits:139,note:'בעבודה.'},
  {id:'meteor',name:'אסטרואיד מעל עזריאלי',status:'dropped',seconds:null,shots:null,hours:1.7,credits:80,note:'הושהה בלי תוצר.'},
@@ -210,17 +212,17 @@ const TPLS=()=>[
  {id:'event',name:'סרטון אירוע (חתונה, בר מצווה)',desc:'כ־6 שוטים, 45 שניות, בקול של בני הזוג.',seconds:45,shots:6,complexity:1,voice:'clone',clientType:'private',model:'magi'}];
 const DEFAULTS=()=>({schema:SCHEMA,rates:{private:100,business:null,agency:null},buffer:20,risk:0,vatMode:'off',vatRate:18,hpm:160,
  planYear:2700,planMonth:3000,topup:null,el:{plan:20,chars:40000,cpm:1000,takes:1},voiceH:{align:null,clone:null},rec:{talent:null,studio:null,studioH:null,fixed:null},
- cal:{setup:0.75,perShot:0.67,perSec:0.13,credK:1.4,rmse:1.22,n:3},mx:{magi:1,seedance:6},tpls:TPLS(),tpl:'ad',
+ cal:{setup:1.66,perShot:0.84,perSec:0.03,credK:1.4,rmse:3.09,n:4},mx:{magi:1,seedance:6,happywan:2.4},tpls:TPLS(),tpl:'ad',
  job:{model:'magi',clientType:'business',videos:1,shared:false,voice:'none',voiceShare:50,seconds:15,shots:6,complexity:1,revRounds:0,revHours:0},
  projects:[],active:null,myEmail:''});
 // least squares: hours = setup + perShot * shots, over reference projects with known shots + finished tracked ones
-function fitPoints(S){return REF.filter(r=>r.status==='done'&&ok(r.shots)).map(r=>({name:r.name,shots:r.shots,sec:r.seconds,h:r.hours,c:r.credits}))
+function fitPoints(S){const tracked=new Set(S.projects.filter(p=>p.status==='done').map(p=>(p.name||'').trim()));return REF.filter(r=>r.status==='done'&&ok(r.shots)&&!tracked.has(r.name)).map(r=>({name:r.name,shots:r.shots,sec:r.seconds,h:r.hours,c:r.credits}))
  .concat(S.projects.filter(p=>p.status==='done'&&p.final&&ok(p.final.shots)&&p.final.shots>0&&projMs(p)>=18e5).map(p=>({name:p.name,shots:p.final.shots,sec:p.final.seconds,h:projMs(p)/3.6e6,c:ok(p.final.credits)?p.final.credits:null})))}
 // credits per finished second, over every delivered project with length + credits (incl. ones without a shot count)
 function credSecFit(S){const pts=REF.filter(r=>r.status==='done'&&ok(r.seconds)&&ok(r.credits)).map(r=>[r.seconds,r.credits])
  .concat(S.projects.filter(p=>p.status==='done'&&p.final&&ok(p.final.seconds)&&ok(p.final.credits)).map(p=>[p.final.seconds,p.final.credits]));
  const sec=pts.reduce((a,p)=>a+p[0],0);return sec?pts.reduce((a,p)=>a+p[1],0)/sec:null}
-const MAXGEN=30;const MODELS={magi:'MAGI-2',seedance:'Seedance 2.5'};const minShots=sec=>ok(sec)&&sec>0?Math.ceil(sec/MAXGEN):1;
+const MAXGEN=30;const MODELS={magi:'MAGI-2',seedance:'Seedance 2.5',happywan:'Happy-WAN'};const minShots=sec=>ok(sec)&&sec>0?Math.ceil(sec/MAXGEN):1;
 function solve3(A,b){const M=A.map((r,i)=>r.concat(b[i]));for(let c=0;c<3;c++){let p=c;for(let r=c+1;r<3;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];
  if(Math.abs(M[c][c])<1e-9)return null;for(let r=0;r<3;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<4;k++)M[r][k]-=f*M[c][k]}}return M.map((r,i)=>r[3]/r[i])}
 function fit(pts){pts=pts.filter(p=>ok(p.sec));const n=pts.length;if(n<3)return null;
@@ -250,7 +252,7 @@ function quoteRange(S,J){const mid=priceJob(S,J);if(!mid)return null;const e=Mat
  return {mid,low:priceJob(S,J,-e),high:priceJob(S,J,e)}}
 function migrate(o){const d=DEFAULTS();if(!o||typeof o!=='object')return d;
  if((o.schema||1)>=9){const s=Object.assign(d,o);for(const k of ['rates','el','voiceH','rec','cal','job','mx'])s[k]=Object.assign(DEFAULTS()[k],o[k]||{});
-  if(!o.cal||!ok(o.cal.perSec))s.cal=DEFAULTS().cal;
+  if(!o.cal||!ok(o.cal.perSec)||!(o.cal.n>=4))s.cal=Object.assign(DEFAULTS().cal,o.cal&&ok(o.cal.credK)?{credK:o.cal.credK}:{});
   if(!Array.isArray(s.tpls)||!s.tpls.length)s.tpls=TPLS();if(!Array.isArray(s.projects))s.projects=[];return s}
  // from v1-v4: keep money settings and tracked projects
  const s=d;const g=(k,dst,obj=s)=>{if(ok(o[k]))obj[dst]=o[k]};
