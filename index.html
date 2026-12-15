@@ -102,6 +102,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
    <label class="f">כמה סרטונים<div class="stp"><button type="button" data-st="videos" data-d="-1" aria-label="פחות">−</button><input type="number" id="videos" min="1" step="1" inputmode="numeric"><button type="button" data-st="videos" data-d="1" aria-label="יותר">+</button></div></label>
    <label class="f">מודל<select id="model"></select></label>
    <label class="f">קול<select id="voice"><option value="none">בלי קול</option><option value="ai">קריינות AI (ElevenLabs)</option><option value="clone">שיבוט קול הלקוח</option><option value="record">הקלטה אמיתית</option></select></label>
+   <label class="f">מוזיקה<select id="music"><option value="none">בלי / ספרייה</option><option value="suno">שיר מ־Suno</option></select></label>
   </div>
   <label class="tog" id="sharedRow"><input type="checkbox" id="shared">אותן דמויות ולוקיישנים בכל הסרטונים</label>
   <details style="margin-top:4px"><summary>מתקדם (אחרי שיחה עם הלקוח)</summary>
@@ -178,6 +179,12 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
   <label class="f">שעות אולפן לדקת קול<input type="number" data-k="rec.studioH" min="0" step="0.25" placeholder="לא הוגדר" inputmode="decimal"></label>
   <label class="f">עלות הקלטה קבועה (₪ לעבודה)<input type="number" data-k="rec.fixed" min="0" step="50" placeholder="לא הוגדר" inputmode="decimal"></label></div>
   <p class="lbl" style="margin:8px 0 0">ElevenLabs Starter: כ־$6 לחודש, 40,000 קרדיטים, שיבוט מיידי כלול (נבדק 6.12.2026).</p></section>
+ <section><h2>Suno</h2><div class="grid">
+  <label class="f">מנוי לחודש (₪)<input type="number" data-k="suno.plan" min="0" step="5" inputmode="decimal"></label>
+  <label class="f">יצירות בחודש<input type="number" data-k="suno.gens" min="1" step="10" inputmode="decimal"></label>
+  <label class="f">יצירות עד שיר טוב<input type="number" data-k="suno.takes" min="1" step="1" inputmode="decimal"></label>
+  <label class="f">שעות לשיר (מעבר לעריכה)<input type="number" data-k="suno.h" min="0" step="0.25" inputmode="decimal"></label></div>
+  <p class="lbl" style="margin:8px 0 0">ברירת מחדל: Pro בכ־$10 לחודש, 2,500 קרדיטים, 10 ליצירה. בתבנית קליפ מוזיקה זמן השיר כבר בתוך מקדם השעות, לכן 0.</p></section>
  <section><h2>כללי</h2><div class="grid">
   <label class="f" style="grid-column:1/-1">המייל שלי (לסיכומי פרויקטים)<input type="email" data-k="myEmail" data-text="1" placeholder="לא הוגדר" style="direction:ltr"></label>
   <label class="f">שעות משרה מלאה בחודש<input type="number" data-k="hpm" min="1" step="1" inputmode="decimal"></label></div></section>
@@ -191,7 +198,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
 
 <script>
 /*CALC*/
-const VERSION='5.5.0',SCHEMA=9;
+const VERSION='5.6.0',SCHEMA=9;
 const ok=v=>typeof v==='number'&&isFinite(v);
 const z=v=>ok(v)?v:0;
 // Reference projects (sheet "Project hours, credits and models", Nov 5 - Dec 5 2026; shots from Elior)
@@ -200,6 +207,7 @@ const REF=[
  {id:'limoa',name:'פרסומת לימואה',status:'done',seconds:14,shots:6,hours:6.6,credits:472.58,model:'seedance',note:'3 סשנים של בלוקאאוט בבלנדר, הרבה ניסיונות על פיזיקת מים. Seedance 2.5 + Kling 4.0.'},
  {id:'temple',name:'סרט המקדש',status:'done',seconds:45,shots:9,hours:12.7,credits:277.58,model:'magi',note:'ריאליסטי, 7 שוטים עם בלוקאאוט בבלנדר. MAGI-2.'},
  {id:'arsim',name:'פתיח סדרה ערסים',status:'done',seconds:46,shots:8,hours:7.63,credits:456.65,note:'תועד במעקב, 8.12. תסריט 1:08, נכסים 2:08, יצירת וידאו 1:27, עריכה וסאונד 2:55.'},
+ {id:'lipaz',name:'קליפ מוזיקה ליפז',status:'done',seconds:46,shots:3,hours:10.62,credits:240,model:'happywan',nofit:true,note:'3 מולטי־שוט של Happy-WAN שנערכו יחד, שיר מ־Suno. עריכה וסאונד 5:35, יצירת וידאו 3:22, תסריט 1:10, נכסים 0:30. לא בכיול הכללי: יש לו מקדם משלו בתבנית קליפ מוזיקה.'},
  {id:'savedate',name:'סייב דה דייט לחתונה',status:'done',seconds:50,shots:null,hours:6.6,credits:1340.25,note:'מספר השוטים לא ידוע, לכן לא בכיול.'},
  {id:'ww2',name:'סצנת תעלה, מלחמת העולם השנייה',status:'open',seconds:null,shots:null,hours:2.3,credits:139,note:'בעבודה.'},
  {id:'meteor',name:'אסטרואיד מעל עזריאלי',status:'dropped',seconds:null,shots:null,hours:1.7,credits:80,note:'הושהה בלי תוצר.'},
@@ -209,15 +217,16 @@ const TPLS=()=>[
  {id:'funny',name:'ריל מצחיק קצר',desc:'שוט אחד, כ־15 שניות. כמו הכלב.',seconds:15,shots:1,complexity:1,voice:'none',clientType:'private',model:'magi'},
  {id:'ad',name:'פרסומת מוצר',desc:'כ־6 שוטים, 15 שניות. כמו לימואה.',seconds:15,shots:6,complexity:1,voice:'none',clientType:'business',model:'seedance'},
  {id:'story',name:'סרטון סיפור ריאליסטי',desc:'כ־9 שוטים, 45 שניות. כמו המקדש.',seconds:45,shots:9,complexity:1,voice:'ai',clientType:'private',model:'magi'},
- {id:'event',name:'סרטון אירוע (חתונה, בר מצווה)',desc:'כ־6 שוטים, 45 שניות, בקול של בני הזוג.',seconds:45,shots:6,complexity:1,voice:'clone',clientType:'private',model:'magi'}];
+ {id:'event',name:'סרטון אירוע (חתונה, בר מצווה)',desc:'כ־6 שוטים, 45 שניות, בקול של בני הזוג.',seconds:45,shots:6,complexity:1,voice:'clone',clientType:'private',model:'magi'},
+ {id:'music',name:'קליפ מוזיקה',desc:'כ־3 מולטי־שוט של Happy-WAN ושיר מ־Suno, 45 שניות, הרבה עריכה לקצב. כמו ליפז.',seconds:45,shots:3,complexity:1,voice:'none',music:'suno',clientType:'private',model:'happywan',hx:1.9,credSec:5.2}];
 const DEFAULTS=()=>({schema:SCHEMA,rates:{private:100,business:null,agency:null},buffer:20,risk:0,vatMode:'off',vatRate:18,hpm:160,
- planYear:2700,planMonth:3000,topup:null,el:{plan:20,chars:40000,cpm:1000,takes:1},voiceH:{align:null,clone:null},rec:{talent:null,studio:null,studioH:null,fixed:null},
+ planYear:2700,planMonth:3000,topup:null,suno:{plan:33,gens:250,takes:5,h:0},el:{plan:20,chars:40000,cpm:1000,takes:1},voiceH:{align:null,clone:null},rec:{talent:null,studio:null,studioH:null,fixed:null},
  cal:{setup:1.66,perShot:0.84,perSec:0.03,credK:1.4,rmse:3.09,n:4},mx:{magi:1,seedance:6,happywan:2.4},tpls:TPLS(),tpl:'ad',
  job:{model:'magi',clientType:'business',videos:1,shared:false,voice:'none',voiceShare:50,seconds:15,shots:6,complexity:1,revRounds:0,revHours:0},
  projects:[],active:null,myEmail:''});
 // least squares: hours = setup + perShot * shots, over reference projects with known shots + finished tracked ones
-function fitPoints(S){const tracked=new Set(S.projects.filter(p=>p.status==='done').map(p=>(p.name||'').trim()));return REF.filter(r=>r.status==='done'&&ok(r.shots)&&!tracked.has(r.name)).map(r=>({name:r.name,shots:r.shots,sec:r.seconds,h:r.hours,c:r.credits}))
- .concat(S.projects.filter(p=>p.status==='done'&&p.final&&ok(p.final.shots)&&p.final.shots>0&&projMs(p)>=18e5).map(p=>({name:p.name,shots:p.final.shots,sec:p.final.seconds,h:projMs(p)/3.6e6,c:ok(p.final.credits)?p.final.credits:null})))}
+function fitPoints(S){const tracked=new Set(S.projects.filter(p=>p.status==='done').map(p=>(p.name||'').trim()));const skip=new Set(REF.filter(r=>r.nofit).map(r=>r.name));return REF.filter(r=>r.status==='done'&&ok(r.shots)&&!r.nofit&&!tracked.has(r.name)).map(r=>({name:r.name,shots:r.shots,sec:r.seconds,h:r.hours,c:r.credits}))
+ .concat(S.projects.filter(p=>p.status==='done'&&!skip.has((p.name||'').trim())&&p.final&&ok(p.final.shots)&&p.final.shots>0&&projMs(p)>=18e5).map(p=>({name:p.name,shots:p.final.shots,sec:p.final.seconds,h:projMs(p)/3.6e6,c:ok(p.final.credits)?p.final.credits:null})))}
 // credits per finished second, over every delivered project with length + credits (incl. ones without a shot count)
 function credSecFit(S){const pts=REF.filter(r=>r.status==='done'&&ok(r.seconds)&&ok(r.credits)).map(r=>[r.seconds,r.credits])
  .concat(S.projects.filter(p=>p.status==='done'&&p.final&&ok(p.final.seconds)&&ok(p.final.credits)).map(p=>[p.final.seconds,p.final.credits]));
@@ -236,24 +245,28 @@ const rateOf=(S,ct)=>ok(S.rates[ct])?S.rates[ct]:S.rates.private;
 function priceJob(S,J,dh=0){const C=S.cal,rate=rateOf(S,J.clientType),n=Math.max(1,z(J.videos)),cx=ok(J.complexity)?J.complexity:1;
  if(!ok(rate)||!ok(J.shots)||![C.setup,C.perShot].every(ok))return null;
  const L=ok(J.seconds)&&J.shots>0?J.seconds/J.shots:5,mx=ok(S.mx&&S.mx[J.model])?S.mx[J.model]:1;
- const shotH=(J.shots*C.perShot+z(C.perSec)*z(J.seconds))*cx,revH=z(J.revRounds)*z(J.revHours),dMin=J.voice!=='none'?z(J.seconds)*Math.min(100,z(J.voiceShare))/100/60:0;
+ const hx=ok(J.hx)&&J.hx>0?J.hx:1;
+ const shotH=(J.shots*C.perShot+z(C.perSec)*z(J.seconds))*cx*hx,revH=z(J.revRounds)*z(J.revHours),dMin=J.voice!=='none'?z(J.seconds)*Math.min(100,z(J.voiceShare))/100/60:0;
  let vH=dMin*z(S.voiceH.align),vCost=0,fixedH=0,fixed=0;
  if(J.voice==='ai'||J.voice==='clone')vCost=S.el.chars?dMin*z(S.el.cpm)*(ok(S.el.takes)?S.el.takes:1)*z(S.el.plan)/S.el.chars:0;
  if(J.voice==='clone')fixedH=z(S.voiceH.clone);
  if(J.voice==='record'){vCost=dMin*z(S.rec.talent)+dMin*z(S.rec.studioH)*z(S.rec.studio);fixed=z(S.rec.fixed)}
- const setupH=Math.max(0,C.setup),setups=J.shared?1:n;
+ const setupH=Math.max(0,C.setup)*hx,setups=J.shared?1:n;
  const perVideoH=Math.max(0.25,shotH+revH+vH+dh);
- const hours=perVideoH*n+setupH*setups+fixedH,credits=z(J.seconds)*z(C.credK)*L*mx*cx*n;
+ const suno=J.music==='suno',sunoCost=suno&&S.suno.gens?z(S.suno.plan)*z(S.suno.takes)/S.suno.gens:0;
+ const hours=perVideoH*n+setupH*setups+fixedH+(suno?z(S.suno.h)*n:0),credits=(ok(J.credSec)?z(J.seconds)*J.credSec:z(J.seconds)*z(C.credK)*L*mx*cx)*n;
  const cv=S.planYear/(S.planMonth*12),creditCost=credits*(ok(S.topup)&&credits/n>S.planMonth?S.topup:cv);
- const labor=hours*rate,ext=vCost*n+fixed,pre=labor+creditCost+ext,buf=pre*z(S.buffer)/100,risk=pre*z(S.risk)/100,price=pre+buf+risk;
+ const labor=hours*rate,ext=vCost*n+fixed+sunoCost*n,pre=labor+creditCost+ext,buf=pre*z(S.buffer)/100,risk=pre*z(S.risk)/100,price=pre+buf+risk;
  const vat=S.vatMode==='on'?price*z(S.vatRate)/100:0,total=price+vat;
  return {n,L,mx,rate,hours,perVideoH,setupH,setups,credits,creditCost,labor,ext,buf:buf+risk,vat,total,perVideo:total/n}}
 function quoteRange(S,J){const mid=priceJob(S,J);if(!mid)return null;const e=Math.min(ok(S.cal.rmse)?S.cal.rmse:0,0.3*mid.hours/mid.n);
  return {mid,low:priceJob(S,J,-e),high:priceJob(S,J,e)}}
 function migrate(o){const d=DEFAULTS();if(!o||typeof o!=='object')return d;
- if((o.schema||1)>=9){const s=Object.assign(d,o);for(const k of ['rates','el','voiceH','rec','cal','job','mx'])s[k]=Object.assign(DEFAULTS()[k],o[k]||{});
-  if(!o.cal||!ok(o.cal.perSec)||!(o.cal.n>=4))s.cal=Object.assign(DEFAULTS().cal,o.cal&&ok(o.cal.credK)?{credK:o.cal.credK}:{});
-  if(!Array.isArray(s.tpls)||!s.tpls.length)s.tpls=TPLS();if(!Array.isArray(s.projects))s.projects=[];return s}
+ if((o.schema||1)>=9){const s=Object.assign(d,o);for(const k of ['rates','el','voiceH','rec','cal','job','mx','suno'])s[k]=Object.assign(DEFAULTS()[k],o[k]||{});
+  if(!o.cal||!ok(o.cal.perSec)||!(o.cal.n>=4)||(o.cal.n>=5&&!o.calV))s.cal=Object.assign(DEFAULTS().cal,o.cal&&ok(o.cal.credK)?{credK:o.cal.credK}:{});
+  if(!Array.isArray(s.tpls)||!s.tpls.length)s.tpls=TPLS();
+  s.tplAdded=Array.isArray(o.tplAdded)?o.tplAdded:[];for(const t of TPLS())if(t.id==='music'&&!s.tplAdded.includes(t.id)){if(!s.tpls.some(x=>x.id===t.id))s.tpls.push(t);s.tplAdded.push(t.id)}
+  s.calV=2;if(!Array.isArray(s.projects))s.projects=[];return s}
  // from v1-v4: keep money settings and tracked projects
  const s=d;const g=(k,dst,obj=s)=>{if(ok(o[k]))obj[dst]=o[k]};
  if(ok(o.rate))s.rates.private=o.rate;g('rateBiz','business',s.rates);g('rateAgency','agency',s.rates);
@@ -293,7 +306,7 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b
 // ---------- calculator ----------
 const J=()=>S.job;
 function applyTpl(id){const t=S.tpls.find(x=>x.id===id);if(!t)return;S.tpl=id;
- Object.assign(S.job,{model:t.model||S.job.model||'magi',spd:ok(t.seconds)&&t.shots>0?t.seconds/t.shots:null,seconds:t.seconds,shots:t.shots,complexity:t.complexity??1,voice:t.voice||'none',clientType:t.clientType||S.job.clientType});save();renderCalc()}
+ Object.assign(S.job,{model:t.model||S.job.model||'magi',spd:ok(t.seconds)&&t.shots>0?t.seconds/t.shots:null,seconds:t.seconds,shots:t.shots,complexity:t.complexity??1,hx:ok(t.hx)?t.hx:1,credSec:ok(t.credSec)?t.credSec:null,music:t.music||'none',voice:t.voice||'none',clientType:t.clientType||S.job.clientType});save();renderCalc()}
 function fillCalc(){const j=J();
  $('tplSel').innerHTML=S.tpls.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');$('tplSel').value=S.tpl;
  const t=S.tpls.find(x=>x.id===S.tpl);$('tplDesc').textContent=t?t.desc||'':'הגדרות ידניות';
@@ -301,7 +314,7 @@ function fillCalc(){const j=J();
  for(const k of ['videos','shots','complexity','voiceShare','revRounds','revHours']){const el=$(k);if(document.activeElement!==el)el.value=ok(j[k])?j[k]:''}
  const so=SECS.includes(j.seconds)||!ok(j.seconds)?SECS:SECS.concat(j.seconds).sort((a,b)=>a-b);
  $('seconds').innerHTML=so.map(x=>`<option value="${x}">${secTxt(x)}</option>`).join('');$('seconds').value=ok(j.seconds)?j.seconds:15;
- $('model').innerHTML=Object.entries(MODELS).map(([k,v])=>`<option value="${k}">${v} (×${fmt(S.mx[k]??1,1)})</option>`).join('');$('model').value=j.model||'magi';$('voice').value=j.voice;$('shared').checked=!!j.shared;$('sharedRow').hidden=z(j.videos)<2;$('voiceShare').disabled=j.voice==='none'}
+ $('model').innerHTML=Object.entries(MODELS).map(([k,v])=>`<option value="${k}">${v} (×${fmt(S.mx[k]??1,1)})</option>`).join('');$('model').value=j.model||'magi';$('voice').value=j.voice;$('music').value=j.music||'none';$('shared').checked=!!j.shared;$('sharedRow').hidden=z(j.videos)<2;$('voiceShare').disabled=j.voice==='none'}
 function renderCalc(){fillCalc();const j=J(),R=quoteRange(S,j),v=vatLabel(),w=[];
  if(!R){$('resRange').textContent='לא הוגדר';$('quote').textContent='חסרים נתונים.';return}
  const m=R.mid,n=m.n;
@@ -309,7 +322,7 @@ function renderCalc(){fillCalc();const j=J(),R=quoteRange(S,j),v=vatLabel(),w=[]
  $('resRange').textContent=`${fmt(r50(R.low.perVideo))}–${fmt(r50(R.high.perVideo))} ₪`;
  $('resMid').textContent=`${j.shots} שוטים · ${secTxt(z(j.seconds))} · ${fmt(m.hours/n,1)} שעות · ${fmt(m.credits/n)} קרדיטים${n>1&&j.shared?' (כולל חלק מההקמה המשותפת)':''}`;
  $('resTotal').innerHTML=n>1?`<div style="margin-top:4px;font-weight:700">כל ${n} הסרטונים: <span class="n">${fmt(r50(R.low.total))}–${fmt(r50(R.high.total))} ₪</span> <span class="lbl" style="font-weight:400">· ${fmt(m.hours,0)} שעות</span></div>`:'';
- const parts=[['עבודה',m.labor,'--l'],['קרדיטים',m.creditCost,'--c'],['קול',m.ext,'--x'],['באפר',m.buf,'--b'],['מע"מ',m.vat,'--v']].filter(p=>p[1]>0);
+ const parts=[['עבודה',m.labor,'--l'],['קרדיטים',m.creditCost,'--c'],['קול ומוזיקה',m.ext,'--x'],['באפר',m.buf,'--b'],['מע"מ',m.vat,'--v']].filter(p=>p[1]>0);
  $('split').innerHTML=parts.map(p=>`<i style="width:${p[1]/m.total*100}%;background:var(${p[2]})"></i>`).join('');
  $('legend').innerHTML=parts.map(p=>`<span><span class="dot" style="background:var(${p[2]})"></span>${p[0]} ${fmt(p[1]/m.total*100)}%</span>`).join('');
  if(j.clientType!=='private'&&!ok(S.rates[j.clientType]))w.push(`לא הוגדר תעריף ל${CT[j.clientType]}, אז המחיר לפי התעריף הפרטי. אפשר להגדיר בהגדרות.`);
@@ -343,6 +356,7 @@ for(const k of ['videos','shots','complexity','voiceShare','revRounds','revHours
  j[k]=v;if(k==='shots'&&ok(v)&&v>0&&ok(j.seconds))j.spd=j.seconds/v;save();renderCalc()});
 document.querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.st,j=J();j[k]=Math.max(1,z(j[k])+Number(b.dataset.d));if(k==='shots'&&ok(j.seconds))j.spd=j.seconds/j.shots;save();renderCalc()}));
 $('voice').addEventListener('change',e=>{J().voice=e.target.value;save();renderCalc()});
+$('music').addEventListener('change',e=>{J().music=e.target.value;save();renderCalc()});
 $('model').addEventListener('change',e=>{J().model=e.target.value;save();renderCalc()});
 $('shared').addEventListener('change',e=>{J().shared=e.target.checked;save();renderCalc()});
 $('copyQ').addEventListener('click',()=>copy($('quote').textContent,'tq'));
@@ -394,6 +408,9 @@ function renderTpl(){$('tplList').innerHTML=S.tpls.map(t=>`<details class="card 
  <label class="f">שוטים<input type="number" data-tf="shots" min="1" value="${t.shots??''}" inputmode="numeric"></label>
  <label class="f">אורך (שניות)<input type="number" data-tf="seconds" min="1" value="${t.seconds??''}" inputmode="numeric"></label>
  <label class="f">מורכבות<input type="number" data-tf="complexity" min="0.1" step="0.1" value="${t.complexity??1}" inputmode="decimal"></label>
+ <label class="f">מקדם שעות (1 = רגיל)<input type="number" data-tf="hx" min="0.1" step="0.1" value="${t.hx??1}" inputmode="decimal"></label>
+ <label class="f">קרדיטים לשנייה (ריק = לפי נוסחה)<input type="number" data-tf="credSec" min="0" step="0.5" value="${t.credSec??''}" placeholder="לפי נוסחה" inputmode="decimal"></label>
+ <label class="f">מוזיקה<select data-tf="music"><option value="none" ${(t.music||'none')==='none'?'selected':''}>בלי</option><option value="suno" ${t.music==='suno'?'selected':''}>שיר מ־Suno</option></select></label>
  <label class="f">קול<select data-tf="voice">${[['none','בלי'],['ai','AI'],['clone','שיבוט'],['record','הקלטה']].map(([k,v])=>`<option value="${k}" ${t.voice===k?'selected':''}>${v}</option>`).join('')}</select></label>
  <label class="f">מודל<select data-tf="model">${Object.entries(MODELS).map(([k,v])=>`<option value="${k}" ${(t.model||'magi')===k?'selected':''}>${v}</option>`).join('')}</select></label>
  <label class="f">לקוח<select data-tf="clientType">${Object.entries(CT).map(([k,v])=>`<option value="${k}" ${t.clientType===k?'selected':''}>${v}</option>`).join('')}</select></label></div>
