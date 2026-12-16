@@ -90,7 +90,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
  <section id="priceBar" aria-live="polite">
   <div class="lbl" id="resL">מחיר לסרטון</div>
   <div class="big n" id="resRange">—</div>
-  <div class="lbl" id="resMid"></div>
+  <div class="lbl" id="resLow"></div><div class="lbl" id="resMid"></div>
   <div id="resTotal"></div>
  </section>
  <section>
@@ -119,6 +119,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
   <div class="split" id="split" aria-hidden="true" style="margin-top:0"></div><div class="legend" id="legend"></div>
   <div id="warns"></div>
   <h3>הודעה ללקוח</h3>
+  <div class="seg" id="qSeg"><button type="button" data-q="final">הצעת מחיר סופית</button><button type="button" data-q="range">הערכה ראשונית (טווח)</button></div>
   <pre class="q" id="quote"></pre>
   <div class="row"><button class="pri" type="button" id="copyQ">העתק הודעה</button><span class="toast" id="tq"></span></div>
  </section>
@@ -198,7 +199,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
 
 <script>
 /*CALC*/
-const VERSION='5.6.0',SCHEMA=9;
+const VERSION='5.7.0',SCHEMA=9;
 const ok=v=>typeof v==='number'&&isFinite(v);
 const z=v=>ok(v)?v:0;
 // Reference projects (sheet "Project hours, credits and models", Nov 5 - Dec 5 2026; shots from Elior)
@@ -231,7 +232,8 @@ function fitPoints(S){const tracked=new Set(S.projects.filter(p=>p.status==='don
 function credSecFit(S){const pts=REF.filter(r=>r.status==='done'&&ok(r.seconds)&&ok(r.credits)).map(r=>[r.seconds,r.credits])
  .concat(S.projects.filter(p=>p.status==='done'&&p.final&&ok(p.final.seconds)&&ok(p.final.credits)).map(p=>[p.final.seconds,p.final.credits]));
  const sec=pts.reduce((a,p)=>a+p[0],0);return sec?pts.reduce((a,p)=>a+p[1],0)/sec:null}
-const MAXGEN=30;const MODELS={magi:'MAGI-2',seedance:'Seedance 2.5',happywan:'Happy-WAN'};const minShots=sec=>ok(sec)&&sec>0?Math.ceil(sec/MAXGEN):1;
+const MODELS={magi:'MAGI-2',seedance:'Seedance 2.5',happywan:'Happy-WAN'},MAXG={magi:30,seedance:30,happywan:45};const maxGen=m=>MAXG[m]||30;
+const minShots=(sec,m)=>ok(sec)&&sec>0?Math.ceil(sec/maxGen(m)):1;const c50=x=>Math.ceil(x/50)*50;
 function solve3(A,b){const M=A.map((r,i)=>r.concat(b[i]));for(let c=0;c<3;c++){let p=c;for(let r=c+1;r<3;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];
  if(Math.abs(M[c][c])<1e-9)return null;for(let r=0;r<3;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<4;k++)M[r][k]-=f*M[c][k]}}return M.map((r,i)=>r[3]/r[i])}
 function fit(pts){pts=pts.filter(p=>ok(p.sec));const n=pts.length;if(n<3)return null;
@@ -315,13 +317,15 @@ function fillCalc(){const j=J();
  const so=SECS.includes(j.seconds)||!ok(j.seconds)?SECS:SECS.concat(j.seconds).sort((a,b)=>a-b);
  $('seconds').innerHTML=so.map(x=>`<option value="${x}">${secTxt(x)}</option>`).join('');$('seconds').value=ok(j.seconds)?j.seconds:15;
  $('model').innerHTML=Object.entries(MODELS).map(([k,v])=>`<option value="${k}">${v} (×${fmt(S.mx[k]??1,1)})</option>`).join('');$('model').value=j.model||'magi';$('voice').value=j.voice;$('music').value=j.music||'none';$('shared').checked=!!j.shared;$('sharedRow').hidden=z(j.videos)<2;$('voiceShare').disabled=j.voice==='none'}
-function renderCalc(){fillCalc();const j=J(),R=quoteRange(S,j),v=vatLabel(),w=[];
+function renderCalc(){const j=J(),w=[],mn=minShots(j.seconds,j.model);
+ if(z(j.shots)<mn){w.push(`${MODELS[j.model]||'המודל'} מייצר עד ${maxGen(j.model)} שניות ביצירה, אז ל־${secTxt(z(j.seconds))} צריך לפחות ${mn} שוטים. העליתי ל־${mn}.`);j.shots=mn;save()}
+ fillCalc();const R=quoteRange(S,j),v=vatLabel();
  if(!R){$('resRange').textContent='לא הוגדר';$('quote').textContent='חסרים נתונים.';return}
  const m=R.mid,n=m.n;
  $('resL').textContent=`מחיר לסרטון${v}`;
- $('resRange').textContent=`${fmt(r50(R.low.perVideo))}–${fmt(r50(R.high.perVideo))} ₪`;
+ $('resRange').textContent=`${fmt(c50(m.perVideo))} ₪`;$('resLow').textContent=`טווח סביר ${fmt(r50(R.low.perVideo))}–${fmt(r50(R.high.perVideo))} ₪ · כולל ${fmt(z(S.buffer))}% באפר לרינדורים ותיקונים`;
  $('resMid').textContent=`${j.shots} שוטים · ${secTxt(z(j.seconds))} · ${fmt(m.hours/n,1)} שעות · ${fmt(m.credits/n)} קרדיטים${n>1&&j.shared?' (כולל חלק מההקמה המשותפת)':''}`;
- $('resTotal').innerHTML=n>1?`<div style="margin-top:4px;font-weight:700">כל ${n} הסרטונים: <span class="n">${fmt(r50(R.low.total))}–${fmt(r50(R.high.total))} ₪</span> <span class="lbl" style="font-weight:400">· ${fmt(m.hours,0)} שעות</span></div>`:'';
+ $('resTotal').innerHTML=n>1?`<div style="margin-top:4px;font-weight:700">כל ${n} הסרטונים: <span class="n">${fmt(c50(m.total))} ₪</span> <span class="lbl" style="font-weight:400">· ${fmt(m.hours,0)} שעות</span></div>`:'';
  const parts=[['עבודה',m.labor,'--l'],['קרדיטים',m.creditCost,'--c'],['קול ומוזיקה',m.ext,'--x'],['באפר',m.buf,'--b'],['מע"מ',m.vat,'--v']].filter(p=>p[1]>0);
  $('split').innerHTML=parts.map(p=>`<i style="width:${p[1]/m.total*100}%;background:var(${p[2]})"></i>`).join('');
  $('legend').innerHTML=parts.map(p=>`<span><span class="dot" style="background:var(${p[2]})"></span>${p[0]} ${fmt(p[1]/m.total*100)}%</span>`).join('');
@@ -330,23 +334,27 @@ function renderCalc(){fillCalc();const j=J(),R=quoteRange(S,j),v=vatLabel(),w=[]
  if(j.voice==='clone'&&!ok(S.voiceH.clone))w.push('שעות שיבוט הקול לא הוגדרו בהגדרות.');
  if(j.voice==='record'&&!ok(S.rec.talent))w.push('עלות הקריין לא הוגדרה בהגדרות.');
  if(m.L>15)w.push(`שוט ממוצע של ${fmt(m.L,0)} שניות. שוטים ארוכים נוטים להזיות ודורשים יותר רינדורים, וזה כבר בתוך המחיר.`);
- if(j.shots<minShots(j.seconds))w.push(`כל יצירה היא עד ${MAXGEN} שניות, אז ל־${secTxt(z(j.seconds))} צריך לפחות ${minShots(j.seconds)} שוטים.`);
  if(m.hours/S.hpm>12)w.push(`זה ${fmt(m.hours/S.hpm,1)} חודשי עבודה מלאים, יותר משנה.`);
  $('warns').innerHTML=w.map(t=>`<div class="warn">⚠ ${esc(t)}</div>`).join('');
  $('bd').innerHTML=[['תעריף',`${fmt(m.rate)} ₪ לשעה (${CT[j.clientType]})`],['הקמה (דמויות, לוקיישנים, סגנון)',`${fmt(m.setupH,1)} שעות × ${m.setups}`],
   ['עבודה לסרטון',`${fmt(m.perVideoH,1)} שעות (${j.shots} שוטים × ${fmt(S.cal.perShot,2)} + ${z(j.seconds)} שנ' × ${fmt(S.cal.perSec,2)})`],['אורך שוט ממוצע',`${fmt(m.L,1)} שניות`],['קרדיטים',`${fmt(m.credits)} (${fmt(m.L,1)} שנ' לשוט × ${fmt(S.cal.credK,2)} × ${fmt(m.mx,1)} למודל · ${fmt(m.creditCost)} ₪)`],
   ['טווח',`± ${fmt(Math.min(S.cal.rmse,0.3*m.hours/n),1)} שעות לסרטון (הסטייה בפרויקטים שלך, עד 30%)`]].map(([a,b])=>`<tr><td>${a}</td><td class="r">${b}</td></tr>`).join('');
- $('quote').textContent=quote(R)}
-function quote(R){const v=vatLabel(),m=R.mid,t=S.tpls.find(x=>x.id===S.tpl),kind=t?t.name:'סרטון כזה';
+ document.querySelectorAll('#qSeg button').forEach(b=>b.classList.toggle('on',b.dataset.q===(S.qmode||'final')));$('quote').textContent=quote(R)}
+function quote(R){const v=vatLabel(),m=R.mid,t=S.tpls.find(x=>x.id===S.tpl),kind=t?t.name:'סרטון כזה',j=J();
+ if((S.qmode||'final')==='final'){const L=[`היי, תודה על הפנייה!`,`הצעת המחיר ל${kind} באורך ${secTxt(z(j.seconds))}: ${fmt(c50(m.perVideo))} ₪${m.n>1?' לסרטון':''}${v}.`];
+  if(m.n>1)L.push(`סה"כ ל־${m.n} סרטונים: ${fmt(c50(m.total))} ₪${v}.`);
+  L.push(`המחיר כולל תסריט, יצירת הדמויות והלוקיישנים, הפקה ועריכה${z(j.revRounds)?` ו־${j.revRounds} סבבי תיקונים`:''}.`,'אם מתאים לך, אשמח להתחיל.');return L.join('\n')}
  const lines=[`היי, תודה על הפנייה!`,`${kind} עולה בדרך כלל בין ${fmt(r50(R.low.perVideo))} ל־${fmt(r50(R.high.perVideo))} ₪ לסרטון${v}.`];
  if(m.n>1)lines.push(`ל־${m.n} סרטונים מדובר בסביבות ${fmt(r50(R.low.total))}–${fmt(r50(R.high.total))} ₪${v}.`);
  lines.push('המחיר המדויק תלוי באורך, במספר הסצנות, בדמויות ובקול.','אם מתאים לך, נקבע שיחה קצרה ואחריה אשלח הצעה מסודרת.');return lines.join('\n')}
 $('tplSel').addEventListener('change',e=>applyTpl(e.target.value));
+$('shots').addEventListener('change',()=>{$('shots').value=J().shots});
+$('qSeg').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){S.qmode=b.dataset.q;save();renderCalc()}});
 const setNavH=()=>document.documentElement.style.setProperty('--navh',$('tabs').getBoundingClientRect().height+'px');setNavH();addEventListener('resize',setNavH);
 $('cSeg').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){J().clientType=b.dataset.c;save();renderCalc()}});
 const SECS=[5,10,15,20,25,30,35,40,45,50,55,60,75,90,105,120,150,180,210,240,270,300,360,420,480,540,600];
 const secTxt=x=>x<60?`${x} שניות`:`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')} דק'`;
-function setSec(v){const j=J();j.spd=spd();j.seconds=v;j.shots=Math.max(minShots(v),Math.round(v/j.spd));save();renderCalc();$('shots').value=j.shots}
+function setSec(v){const j=J();j.spd=spd();j.seconds=v;j.shots=Math.max(minShots(v,j.model),Math.round(v/j.spd));save();renderCalc();$('shots').value=j.shots}
 $('seconds').addEventListener('change',e=>setSec(Number(e.target.value)));
 document.querySelectorAll('[data-sec]').forEach(b=>b.addEventListener('click',()=>{const c=z(J().seconds),d=Number(b.dataset.sec);
  const nx=d>0?SECS.find(x=>x>c):SECS.slice().reverse().find(x=>x<c);if(nx)setSec(nx)}));
