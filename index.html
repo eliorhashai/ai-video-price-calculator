@@ -199,7 +199,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
 
 <script>
 /*CALC*/
-const VERSION='5.8.1',SCHEMA=9;
+const VERSION='5.8.2',SCHEMA=9;
 const ok=v=>typeof v==='number'&&isFinite(v);
 const z=v=>ok(v)?v:0;
 // Reference projects (sheet "Project hours, credits and models", Nov 5 - Dec 5 2026; shots from Elior)
@@ -208,7 +208,7 @@ const REF=[
  {id:'limoa',name:'פרסומת לימואה',status:'done',seconds:14,shots:6,hours:6.6,credits:472.58,model:'seedance',note:'3 סשנים של בלוקאאוט בבלנדר, הרבה ניסיונות על פיזיקת מים. Seedance 2.5 + Kling 4.0.'},
  {id:'temple',name:'סרט המקדש',status:'done',seconds:45,shots:9,hours:12.7,credits:277.58,model:'magi',note:'ריאליסטי, 7 שוטים עם בלוקאאוט בבלנדר. MAGI-2.'},
  {id:'arsim',name:'פתיח סדרה ערסים',status:'done',seconds:46,shots:8,hours:7.63,credits:456.65,note:'תועד במעקב, 8.12. תסריט 1:08, נכסים 2:08, יצירת וידאו 1:27, עריכה וסאונד 2:55.'},
- {id:'lipaz',name:'קליפ מוזיקה ליפז',status:'done',seconds:46,shots:3,cuts:24,genSec:91,hours:10.62,credits:240,model:'happywan',nofit:true,note:'3 יצירות Happy-WAN: 45 שנ' (17 קאטים), רינדור מחדש של 27 שנ' (12) ושל 19 שנ' (9). 91 שניות נוצרו ל־46 סופיות, 24 קאטים בעריכה. 3 מולטי־שוט של Happy-WAN שנערכו יחד, שיר מ־Suno. עריכה וסאונד 5:35, יצירת וידאו 3:22, תסריט 1:10, נכסים 0:30. לא בכיול הכללי: יש לו מקדם משלו בתבנית קליפ מוזיקה.'},
+ {id:'lipaz',name:'קליפ מוזיקה ליפז',status:'done',seconds:46,shots:3,cuts:24,genSec:91,hours:10.62,credits:240,model:'happywan',nofit:true,note:'3 יצירות Happy-WAN: 45 שניות (17 קאטים), רינדור מחדש של 27 שניות (12) ושל 19 שניות (9). 91 שניות נוצרו ל־46 סופיות, 24 קאטים בעריכה. 3 מולטי־שוט של Happy-WAN שנערכו יחד, שיר מ־Suno. עריכה וסאונד 5:35, יצירת וידאו 3:22, תסריט 1:10, נכסים 0:30. לא בכיול הכללי: יש לו מקדם משלו בתבנית קליפ מוזיקה.'},
  {id:'savedate',name:'סייב דה דייט לחתונה',status:'done',seconds:50,shots:null,hours:6.6,credits:1340.25,note:'מספר השוטים לא ידוע, לכן לא בכיול.'},
  {id:'ww2',name:'סצנת תעלה, מלחמת העולם השנייה',status:'open',seconds:null,shots:null,hours:2.3,credits:139,note:'בעבודה.'},
  {id:'meteor',name:'אסטרואיד מעל עזריאלי',status:'dropped',seconds:null,shots:null,hours:1.7,credits:80,note:'הושהה בלי תוצר.'},
