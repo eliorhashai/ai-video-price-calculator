@@ -201,7 +201,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
 
 <script>
 /*CALC*/
-const VERSION='5.9.0',SCHEMA=9;
+const VERSION='5.9.1',SCHEMA=9;
 const ok=v=>typeof v==='number'&&isFinite(v);
 const z=v=>ok(v)?v:0;
 // Reference projects (sheet "Project hours, credits and models", Nov 5 - Dec 5 2026; shots from Elior)
@@ -236,7 +236,7 @@ function fitPoints(S){const tracked=new Set(S.projects.filter(p=>p.status==='don
 function credSecFit(S){const pts=REF.filter(r=>r.status==='done'&&ok(r.seconds)&&ok(r.credits)).map(r=>[r.seconds,r.credits])
  .concat(S.projects.filter(p=>p.status==='done'&&p.final&&ok(p.final.seconds)&&ok(p.final.credits)).map(p=>[p.final.seconds,p.final.credits]));
  const sec=pts.reduce((a,p)=>a+p[0],0);return sec?pts.reduce((a,p)=>a+p[1],0)/sec:null}
-const MODELS={magi:'MAGI-2',seedance:'Seedance 2.5',happywan:'Happy-WAN',anime:'Kling 4.5 (Anime Studio)'},MAXG={magi:30,seedance:30,happywan:45,anime:15};const maxGen=m=>MAXG[m]||30;
+const MODELS={magi:'MAGI-2',seedance:'Seedance 2.5',happywan:'Happy-WAN',anime:'Kling 4.5 (Anime Studio)'},MAXG={magi:30,seedance:30,happywan:45,anime:45};const maxGen=m=>MAXG[m]||30;
 const minShots=(sec,m)=>ok(sec)&&sec>0?Math.ceil(sec/maxGen(m)):1;const c50=x=>Math.ceil(x/50)*50;
 function solve3(A,b){const M=A.map((r,i)=>r.concat(b[i]));for(let c=0;c<3;c++){let p=c;for(let r=c+1;r<3;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];
  if(Math.abs(M[c][c])<1e-9)return null;for(let r=0;r<3;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<4;k++)M[r][k]-=f*M[c][k]}}return M.map((r,i)=>r[3]/r[i])}
