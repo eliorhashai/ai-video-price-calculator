@@ -165,7 +165,9 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
   <label class="f">מחיר קרדיט בטעינה (₪)<input type="number" data-k="topup" min="0" step="0.005" placeholder="לא הוגדר" inputmode="decimal"></label>
   <label class="f">מקדם קרדיטים (MAGI-2)<input type="number" data-k="cal.credK" min="0" step="0.1" inputmode="decimal"></label>
   <label class="f">Seedance 2.5 יקר פי<input type="number" data-k="mx.seedance" min="0" step="0.5" inputmode="decimal"></label>
-  <label class="f">Happy-WAN יקר פי<input type="number" data-k="mx.happywan" min="0" step="0.1" inputmode="decimal"></label></div>
+  <label class="f">Happy-WAN יקר פי<input type="number" data-k="mx.happywan" min="0" step="0.1" inputmode="decimal"></label>
+  <label class="f">Anime Studio יקר פי<input type="number" data-k="mx.anime" min="0" step="0.05" inputmode="decimal"></label></div>
+  <p class="lbl" style="margin:8px 0 0">Anime Studio (Kling 4.5) בפתיח האנימה: טיוטה ב־480p כקרדיט 1 לשנייה, גימור ב־1080p כ־2.5 לשנייה (16.75 לקליפ). המקדם 1.55 מחושב מסך הקרדיטים של הפרויקט, כולל דמויות, טיוטות ובדיקות.</p>
   <p class="lbl" style="margin:8px 0 0">קרדיטים = שניות × אורך יצירה ממוצע × מקדם × מודל. יצירה ארוכה עולה יותר לשנייה כי צריך יותר רינדורים. לפי הפרויקטים: המקדש 1.2, הכלב 1.5.</p>
   <p class="lbl" id="cvL" style="margin:8px 0 0"></p></section>
  <section><h2>קול</h2><div class="grid">
@@ -199,7 +201,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 16px}
 
 <script>
 /*CALC*/
-const VERSION='5.8.2',SCHEMA=9;
+const VERSION='5.9.0',SCHEMA=9;
 const ok=v=>typeof v==='number'&&isFinite(v);
 const z=v=>ok(v)?v:0;
 // Reference projects (sheet "Project hours, credits and models", Nov 5 - Dec 5 2026; shots from Elior)
@@ -209,6 +211,7 @@ const REF=[
  {id:'temple',name:'סרט המקדש',status:'done',seconds:45,shots:9,hours:12.7,credits:277.58,model:'magi',note:'ריאליסטי, 7 שוטים עם בלוקאאוט בבלנדר. MAGI-2.'},
  {id:'arsim',name:'פתיח סדרה ערסים',status:'done',seconds:46,shots:8,hours:7.63,credits:456.65,note:'תועד במעקב, 8.12. תסריט 1:08, נכסים 2:08, יצירת וידאו 1:27, עריכה וסאונד 2:55.'},
  {id:'lipaz',name:'קליפ מוזיקה ליפז',status:'done',seconds:46,shots:3,cuts:24,genSec:91,hours:10.62,credits:240,model:'happywan',nofit:true,note:'3 יצירות Happy-WAN: 45 שניות (17 קאטים), רינדור מחדש של 27 שניות (12) ושל 19 שניות (9). 91 שניות נוצרו ל־46 סופיות, 24 קאטים בעריכה. 3 מולטי־שוט של Happy-WAN שנערכו יחד, שיר מ־Suno. עריכה וסאונד 5:35, יצירת וידאו 3:22, תסריט 1:10, נכסים 0:30. לא בכיול הכללי: יש לו מקדם משלו בתבנית קליפ מוזיקה.'},
+ {id:'anime',name:'פתיח אנימה זמרים מזרחיים',status:'done',seconds:44.7,shots:10,hours:8.0,credits:434.75,model:'anime',genSec:295,note:'אנימה, 6 דמויות ונמר, זירה אחת, שיר מ־Suno. 10 קליפים ב־1080p מ־Anime Studio (Kling 4.5), כ־295 שניות נוצרו (כולל טיוטות 480p ובדיקות מודלים). שעות לפי לוג הצ׳אט: קונספט 0:30, תסריט 0:30, שיר 0:20, נכסים 1:50, יצירת וידאו 2:40, עריכה 2:10 (מתוכה 1:30 פרמייר).'},
  {id:'savedate',name:'סייב דה דייט לחתונה',status:'done',seconds:50,shots:null,hours:6.6,credits:1340.25,note:'מספר השוטים לא ידוע, לכן לא בכיול.'},
  {id:'ww2',name:'סצנת תעלה, מלחמת העולם השנייה',status:'open',seconds:null,shots:null,hours:2.3,credits:139,note:'בעבודה.'},
  {id:'meteor',name:'אסטרואיד מעל עזריאלי',status:'dropped',seconds:null,shots:null,hours:1.7,credits:80,note:'הושהה בלי תוצר.'},
@@ -219,10 +222,11 @@ const TPLS=()=>[
  {id:'ad',name:'פרסומת מוצר',desc:'כ־6 יצירות, 15 שניות. כמו לימואה.',seconds:15,shots:6,complexity:1,voice:'none',clientType:'business',model:'seedance'},
  {id:'story',name:'סרטון סיפור ריאליסטי',desc:'כ־9 יצירות, 45 שניות. כמו המקדש.',seconds:45,shots:9,complexity:1,voice:'ai',clientType:'private',model:'magi'},
  {id:'event',name:'סרטון אירוע (חתונה, בר מצווה)',desc:'כ־6 יצירות, 45 שניות, בקול של בני הזוג.',seconds:45,shots:6,complexity:1,voice:'clone',clientType:'private',model:'magi'},
- {id:'music',name:'קליפ מוזיקה',desc:'כ־3 מולטי־שוט של Happy-WAN ושיר מ־Suno, 45 שניות, הרבה עריכה לקצב. כמו ליפז.',seconds:45,shots:3,complexity:1,voice:'none',music:'suno',clientType:'private',model:'happywan',hx:1.9,credSec:5.2}];
+ {id:'music',name:'קליפ מוזיקה',desc:'כ־3 מולטי־שוט של Happy-WAN ושיר מ־Suno, 45 שניות, הרבה עריכה לקצב. כמו ליפז.',seconds:45,shots:3,complexity:1,voice:'none',music:'suno',clientType:'private',model:'happywan',hx:1.8,credSec:5.2},
+ {id:'anime',name:'פתיח אנימה',desc:'כ־10 קליפים של Anime Studio (Kling 4.5) ושיר מ־Suno, 45 שניות. כמו פתיח הזמרים המזרחיים.',seconds:45,shots:10,complexity:1,voice:'none',music:'suno',clientType:'private',model:'anime'}];
 const DEFAULTS=()=>({schema:SCHEMA,rates:{private:100,business:null,agency:null},buffer:20,risk:0,vatMode:'off',vatRate:18,hpm:160,
  planYear:2700,planMonth:3000,topup:null,suno:{plan:33,gens:250,takes:5,h:0},el:{plan:20,chars:40000,cpm:1000,takes:1},voiceH:{align:null,clone:null},rec:{talent:null,studio:null,studioH:null,fixed:null},
- cal:{setup:1.66,perShot:0.84,perSec:0.03,credK:1.4,rmse:3.09,n:4},mx:{magi:1,seedance:6,happywan:2.4},tpls:TPLS(),tpl:'ad',
+ cal:{setup:2.39,perShot:0.6,perSec:0.037,credK:1.4,rmse:2.86,n:5},mx:{magi:1,seedance:6,happywan:2.4,anime:1.55},tpls:TPLS(),tpl:'ad',
  job:{model:'magi',clientType:'business',videos:1,shared:false,voice:'none',voiceShare:50,seconds:15,shots:6,complexity:1,revRounds:0,revHours:0},
  projects:[],active:null,myEmail:''});
 // least squares: hours = setup + perShot * shots, over reference projects with known shots + finished tracked ones
@@ -232,7 +236,7 @@ function fitPoints(S){const tracked=new Set(S.projects.filter(p=>p.status==='don
 function credSecFit(S){const pts=REF.filter(r=>r.status==='done'&&ok(r.seconds)&&ok(r.credits)).map(r=>[r.seconds,r.credits])
  .concat(S.projects.filter(p=>p.status==='done'&&p.final&&ok(p.final.seconds)&&ok(p.final.credits)).map(p=>[p.final.seconds,p.final.credits]));
  const sec=pts.reduce((a,p)=>a+p[0],0);return sec?pts.reduce((a,p)=>a+p[1],0)/sec:null}
-const MODELS={magi:'MAGI-2',seedance:'Seedance 2.5',happywan:'Happy-WAN'},MAXG={magi:30,seedance:30,happywan:45};const maxGen=m=>MAXG[m]||30;
+const MODELS={magi:'MAGI-2',seedance:'Seedance 2.5',happywan:'Happy-WAN',anime:'Kling 4.5 (Anime Studio)'},MAXG={magi:30,seedance:30,happywan:45,anime:15};const maxGen=m=>MAXG[m]||30;
 const minShots=(sec,m)=>ok(sec)&&sec>0?Math.ceil(sec/maxGen(m)):1;const c50=x=>Math.ceil(x/50)*50;
 function solve3(A,b){const M=A.map((r,i)=>r.concat(b[i]));for(let c=0;c<3;c++){let p=c;for(let r=c+1;r<3;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];
  if(Math.abs(M[c][c])<1e-9)return null;for(let r=0;r<3;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<4;k++)M[r][k]-=f*M[c][k]}}return M.map((r,i)=>r[3]/r[i])}
@@ -265,10 +269,11 @@ function quoteRange(S,J){const mid=priceJob(S,J);if(!mid)return null;const e=Mat
  return {mid,low:priceJob(S,J,-e),high:priceJob(S,J,e)}}
 function migrate(o){const d=DEFAULTS();if(!o||typeof o!=='object')return d;
  if((o.schema||1)>=9){const s=Object.assign(d,o);for(const k of ['rates','el','voiceH','rec','cal','job','mx','suno'])s[k]=Object.assign(DEFAULTS()[k],o[k]||{});
-  if(!o.cal||!ok(o.cal.perSec)||!(o.cal.n>=4)||(o.cal.n>=5&&!o.calV))s.cal=Object.assign(DEFAULTS().cal,o.cal&&ok(o.cal.credK)?{credK:o.cal.credK}:{});
+  if(!o.cal||!ok(o.cal.perSec)||!(o.cal.n>=4)||!(o.cal.n>=5)||!(o.calV>=3))s.cal=Object.assign(DEFAULTS().cal,o.cal&&ok(o.cal.credK)?{credK:o.cal.credK}:{});
   if(!Array.isArray(s.tpls)||!s.tpls.length)s.tpls=TPLS();
-  s.tplAdded=Array.isArray(o.tplAdded)?o.tplAdded:[];for(const t of TPLS())if(t.id==='music'&&!s.tplAdded.includes(t.id)){if(!s.tpls.some(x=>x.id===t.id))s.tpls.push(t);s.tplAdded.push(t.id)}
-  s.calV=2;if(!Array.isArray(s.projects))s.projects=[];return s}
+  s.tplAdded=Array.isArray(o.tplAdded)?o.tplAdded:[];for(const t of TPLS())if(['music','anime'].includes(t.id)&&!s.tplAdded.includes(t.id)){if(!s.tpls.some(x=>x.id===t.id))s.tpls.push(t);s.tplAdded.push(t.id)}
+  if(!(o.calV>=3))for(const t of s.tpls)if(t.id==='music'&&t.hx===1.9)t.hx=1.8;
+  s.calV=3;if(!Array.isArray(s.projects))s.projects=[];return s}
  // from v1-v4: keep money settings and tracked projects
  const s=d;const g=(k,dst,obj=s)=>{if(ok(o[k]))obj[dst]=o[k]};
  if(ok(o.rate))s.rates.private=o.rate;g('rateBiz','business',s.rates);g('rateAgency','agency',s.rates);
